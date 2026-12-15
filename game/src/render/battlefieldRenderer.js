@@ -1306,6 +1306,7 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
         const rasterImg = getUnitRaster(u.kind);
         const flipX = u.facing === 'W' || u.facing === 'N';
 
+        const rimGlow = u.side === 'squad' ? 'rgba(88, 228, 245, 0.52)' : 'rgba(242, 80, 61, 0.52)';
         if (rasterImg) {
           // Draw painted raster unit ~1.6 isometric vertical tiles tall anchored at boots on tile center
           const sizeFactor = u.kind === 'cogHound' ? 74 : u.kind === 'sparkMoth' ? 84 : u.kind === 'bellCaptain' ? 106 : 96;
@@ -1315,6 +1316,8 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
           ctx.translate(p.x + offX, p.y - jumpY + bob + offY + (u.kind === 'sparkMoth' ? -10 * cam.scale : 5 * cam.scale));
           if (rot !== 0) ctx.rotate(rot);
           if (flipX) ctx.scale(-1, 1);
+          ctx.shadowColor = rimGlow;
+          ctx.shadowBlur = 3.2 * cam.scale;
           ctx.drawImage(rasterImg, -dw * 0.5, -dh, dw, dh);
           ctx.restore();
         } else {
@@ -1324,6 +1327,8 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
           ctx.save();
           ctx.translate(p.x + offX, p.y - jumpY + bob + offY);
           if (rot !== 0) ctx.rotate(rot);
+          ctx.shadowColor = rimGlow;
+          ctx.shadowBlur = 3.2 * cam.scale;
           ctx.drawImage(sprite, -sw / 2, -sh + 21 * unitScale, sw, sh);
           ctx.restore();
         }
