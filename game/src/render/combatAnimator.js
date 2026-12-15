@@ -46,8 +46,45 @@ export function createCombatAnimator(particles, cam, audio = null) {
     popups.push({ x, y, text, color, life: 720, maxLife: 720 });
   }
 
+  function tagMeta(text) {
+    if (text === 'LETHAL') return { kind: 'LETHAL', priority: 6, count: 1 };
+    if (text === 'BRIDGE BREAK') return { kind: 'BRIDGE_BREAK', priority: 5, count: 1 };
+    if (text === 'FALL') return { kind: 'FALL', priority: 4, count: 1 };
+    const refMatch = /^REFLECTION ×(\d+)$/.exec(text);
+    if (refMatch) return { kind: 'REFLECTION', priority: 3, count: Number(refMatch[1]) };
+    const chainMatch = /^CHAIN ×(\d+)$/.exec(text);
+    if (chainMatch) return { kind: 'CHAIN', priority: 3, count: Number(chainMatch[1]) };
+    if (text.startsWith('ARMOR')) return { kind: 'ARMOR', priority: 2, count: 1 };
+    if (text.startsWith('COLLISION')) return { kind: 'COLLISION', priority: 2, count: 1 };
+    return { kind: text, priority: 1, count: 1 };
+  }
+
   function spawnTag(x, y, text, color = '#FFE38A') {
-    tags.push({ x, y, text, color, life: 1050, maxLife: 1050 });
+    const meta = tagMeta(text);
+    const existing = tags.find((t) => t.kind === meta.kind);
+    if (existing) {
+      if (meta.kind === 'REFLECTION' || meta.kind === 'CHAIN') {
+        const bestCount = Math.max(existing.count, meta.count);
+        existing.count = bestCount;
+        existing.text = `${meta.kind === 'REFLECTION' ? 'REFLECTION' : 'CHAIN'} ×${bestCount}`;
+        existing.x = x;
+        existing.y = y;
+      }
+      existing.color = color;
+      existing.life = existing.maxLife;
+      return;
+    }
+    tags.push({
+      x,
+      y,
+      text,
+      color,
+      kind: meta.kind,
+      priority: meta.priority,
+      count: meta.count,
+      life: 1050,
+      maxLife: 1050,
+    });
   }
 
   function showBanner(text, duration = TIMINGS.bannerDuration) {
@@ -163,7 +200,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 14, '#FFF5B8', 0.18, 'spark');
       const ord = step.reflectOrdinal || 1;
-      spawnTag(p.x + ((ord % 2 === 0 ? -18 : 14) * cam.scale), p.y - (42 + (ord % 2) * 20) * cam.scale, `REFLECTION ×${ord}`, '#FFF3A8');
+      spawnTag(p.x, p.y - 44 * cam.scale, `REFLECTION ×${ord}`, '#FFF3A8');
       const rDur = scaleDur(280);
       activeRings.push({ at: ev.at, color: '#FFF5B8', radius: 34, flare: 24, life: rDur, maxLife: rDur });
       const mDur = scaleDur(240);
@@ -505,19 +542,37 @@ export function createCombatAnimator(particles, cam, audio = null) {
     }
 
     ctx.font = '800 12px system-ui, -apple-system, sans-serif';
-    for (const tg of tags) {
-      ctx.globalAlpha = Math.min(1, tg.life / 260);
+    const prioritized = [...tags]
+      .sort((a, b) => (b.priority - a.priority) || (b.life - a.life))
+      .slice(0, 4);
+    const placedTags = [];
+    const tagRowH = 22;
+    for (const tg of prioritized) {
       const tw = ctx.measureText(tg.text).width + 14;
+      let drawY = tg.y;
+      for (let step = 0; step < 3; step++) {
+        const overlaps = placedTags.some(
+          (p) => Math.abs(tg.x - p.x) < (tw + p.w) * 0.5 + 4 && Math.abs(drawY - p.y) < tagRowH,
+        );
+        if (!overlaps) break;
+        drawY -= tagRowH;
+      }
+      placedTags.push({ x: tg.x, y: drawY, w: tw, tg });
+    }
+
+    for (const item of placedTags) {
+      const { tg, y: drawY, w: tw } = item;
+      ctx.globalAlpha = Math.min(1, tg.life / 260);
       ctx.fillStyle = 'rgba(30, 19, 13, 0.9)';
       ctx.strokeStyle = tg.color;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(tg.x - tw / 2, tg.y - 10, tw, 20, 4);
+      ctx.roundRect(tg.x - tw / 2, drawY - 10, tw, 20, 4);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = tg.color;
       ctx.textBaseline = 'middle';
-      ctx.fillText(tg.text, tg.x, tg.y + 0.5);
+      ctx.fillText(tg.text, tg.x, drawY + 0.5);
     }
 
     // Place sleek heraldic banner outside Aurex's head/eye area on boss scenes
