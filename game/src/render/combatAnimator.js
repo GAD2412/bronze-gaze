@@ -6,6 +6,7 @@
 import { PALETTE, TIMINGS } from '../config.js';
 import { tileAt } from '../rules/battlefield.js';
 import { tileToScreen, triggerShake } from './isoProjection.js';
+import { getColossusEyeAnchor } from './colossusArt.js';
 
 export function createCombatAnimator(particles, cam, audio = null) {
   let queue = [];
@@ -95,12 +96,13 @@ export function createCombatAnimator(particles, cam, audio = null) {
         queue.push({ type: 'beamBlocked', ev, board, elapsed: 0, duration: scaleDur(85) });
       } else if (ev.e === 'reflect') {
         reflectCount += 1;
-        queue.push({ type: 'reflect', ev, board, elapsed: 0, duration: scaleDur(55) });
+        queue.push({ type: 'reflect', ev, reflectOrdinal: reflectCount, board, elapsed: 0, duration: scaleDur(55) });
       } else if (ev.e === 'split') {
-        queue.push({ type: 'split', ev, board, elapsed: 0, duration: scaleDur(60) });
+        reflectCount += 1;
+        queue.push({ type: 'split', ev, reflectOrdinal: reflectCount, board, elapsed: 0, duration: scaleDur(60) });
       } else if (ev.e === 'coilDischarge') {
         coilCount += 1;
-        queue.push({ type: 'coilDischarge', ev, prevCoilAt, board, elapsed: 0, duration: scaleDur(80) });
+        queue.push({ type: 'coilDischarge', ev, coilOrdinal: coilCount, prevCoilAt, board, elapsed: 0, duration: scaleDur(80) });
         prevCoilAt = ev.at;
       } else if (ev.e === 'bridgeCollapse') {
         queue.push({ type: 'bridgeCollapse', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.bridgeCollapse) });
@@ -160,6 +162,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
     } else if (ev.e === 'reflect') {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 14, '#FFF5B8', 0.18, 'spark');
+      spawnTag(p.x, p.y - 46 * cam.scale, `REFLECTION ×${step.reflectOrdinal || 1}`, '#FFF3A8');
       const rDur = scaleDur(280);
       activeRings.push({ at: ev.at, color: '#FFF5B8', radius: 34, flare: 24, life: rDur, maxLife: rDur });
       const mDur = scaleDur(240);
@@ -168,12 +171,14 @@ export function createCombatAnimator(particles, cam, audio = null) {
     } else if (ev.e === 'split') {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 16, '#A8F5FF', 0.19, 'shard');
+      spawnTag(p.x, p.y - 46 * cam.scale, `REFLECTION ×${step.reflectOrdinal || 1}`, '#A8F5FF');
       const rDur = scaleDur(280);
       activeRings.push({ at: ev.at, color: '#A8F5FF', radius: 36, flare: 26, life: rDur, maxLife: rDur });
       audio?.playMirrorPing();
     } else if (ev.e === 'coilDischarge') {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 16, '#94F7FF', 0.18, 'spark');
+      spawnTag(p.x, p.y - 44 * cam.scale, `CHAIN ×${step.coilOrdinal || 1}`, '#8AF6FF');
       activeArcs.push({ at: ev.at, prev: step.prevCoilAt || null, alpha: 1, life: scaleDur(680), maxLife: scaleDur(680) });
       triggerShake(cam, 4, scaleDur(160));
       audio?.playCoilZap();
@@ -181,6 +186,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
       const p = worldToScreen(board, ev.at);
       const key = `${ev.at.x},${ev.at.y}`;
       tileOverrides.set(key, { type: 'bridgeCollapsing', cracked: true, collapseT: 0 });
+      spawnTag(p.x, p.y - 26 * cam.scale, 'BRIDGE BREAK', '#FFD384');
       for (let k = 0; k < 10; k++) {
         const spread = (k - 4.5) * 5.5 * cam.scale;
         particles.spawn({
@@ -211,6 +217,16 @@ export function createCombatAnimator(particles, cam, audio = null) {
       }
       triggerShake(cam, 4.5, scaleDur(210));
       audio?.playBridgeCrumble();
+    } else if (ev.e === 'fall') {
+      const p = worldToScreen(board, ev.at);
+      spawnTag(p.x, p.y - 46 * cam.scale, 'FALL', '#FF9B6A');
+    } else if (ev.e === 'collide') {
+      const target = state.units.find((u) => u.id === ev.unitId);
+      const pos = ev.at || target;
+      if (pos) {
+        const p = worldToScreen(board, pos);
+        spawnTag(p.x, p.y - 54 * cam.scale, 'COLLISION +1', '#FFD27A');
+      }
     } else if (ev.e === 'hit') {
       const target =
         state.units.find((u) => u.id === ev.targetId) ||
@@ -248,16 +264,15 @@ export function createCombatAnimator(particles, cam, audio = null) {
         }
       }
     } else if (ev.e === 'eyeHit') {
-      const p = worldToScreen(board, { x: 4.5, y: 0 });
-      const eyeX = p.x - 42 * cam.scale;
-      const eyeY = p.y - 68 * cam.scale;
-      particles.spawnFan(eyeX, eyeY, Math.PI / 2, 22, '#DFAA58', 0.24, 'shard');
-      particles.spawnFan(eyeX, eyeY, -Math.PI / 2, 16, '#FFF2B2', 0.20, 'spark');
+      const eyePos = getColossusEyeAnchor(state, cam);
+      particles.spawnFan(eyePos.x, eyePos.y, Math.PI / 2, 22, '#DFAA58', 0.24, 'shard');
+      particles.spawnFan(eyePos.x, eyePos.y, -Math.PI / 2, 16, '#FFF2B2', 0.20, 'spark');
+      const pBase = worldToScreen(board, { x: 4.5, y: 0 });
       const eDur = scaleDur(360);
       activeRings.push({
         at: { x: 4.5, y: 0 },
-        offsetX: -42,
-        offsetY: -68,
+        offsetX: (eyePos.x - pBase.x) / Math.max(0.2, cam.scale),
+        offsetY: (eyePos.y - pBase.y) / Math.max(0.2, cam.scale),
         color: '#FFE38A',
         radius: 68,
         flare: 38,
@@ -294,6 +309,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
       const u = state.units.find((x) => x.id === ev.unitId);
       if (u) {
         const p = worldToScreen(board, u);
+        spawnTag(p.x, p.y - 66 * cam.scale, 'LETHAL', '#FF6B52');
         if (u.side === 'choir') {
           particles.spawnFan(p.x, p.y - 22 * cam.scale, -Math.PI / 2, 16, '#D99B3C', 0.16, 'debris');
           particles.spawnFan(p.x, p.y - 16 * cam.scale, -Math.PI / 2, 10, '#FFE08A', 0.13, 'spark');

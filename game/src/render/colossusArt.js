@@ -11,6 +11,7 @@
 import { PALETTE } from '../config.js';
 import { tileAt } from '../rules/battlefield.js';
 import { tileToScreen } from './isoProjection.js';
+import { getAsset } from './assetLoader.js';
 
 function drawRivets(ctx, pts, r) {
   ctx.fillStyle = '#2B1506';
@@ -313,9 +314,134 @@ function drawSanctumBodyAndArms(ctx, state, cam, cx, shoulderY, headW, headH, ti
   ctx.restore();
 }
 
+function computeBossBustRect(pMid, fullBoardW, img) {
+  const drawW = Math.min(410, fullBoardW * 0.45);
+  const aspect = img ? img.height / Math.max(1, img.width) : 1.11;
+  const drawH = drawW * aspect;
+  const cx = pMid.x + 8 * (drawW / 380);
+  const bottomY = pMid.y + 42 * (drawW / 380);
+  const drawX = cx - drawW * 0.5;
+  const drawY = bottomY - drawH;
+  return { drawX, drawY, drawW, drawH, cx, topY: drawY };
+}
+
+export function getColossusEyeAnchor(state, cam) {
+  const pMid = tileToScreen(4.5, 0, 1, cam);
+  const pLeft = tileToScreen(0, state.board.h, 0, cam);
+  const pRight = tileToScreen(state.board.w, 0, 0, cam);
+  const fullBoardW = Math.max(520, pRight.x - pLeft.x);
+  const headImg = getAsset('boss', 'headP1');
+  if (headImg) {
+    const r = computeBossBustRect(pMid, fullBoardW, headImg);
+    return { x: r.drawX + r.drawW * 0.34, y: r.drawY + r.drawH * 0.412 };
+  }
+  return { x: pMid.x - 42 * cam.scale, y: pMid.y - 68 * cam.scale };
+}
+
+function drawMechanicalEyeInSocket(ctx, ex, ey, rx, ry, opts, s) {
+  const { phase, isCharging, isDying, timeMs, eyeFlash } = opts;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#070301';
+  ctx.fill();
+  ctx.clip();
+
+  if (isDying) {
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3 * s;
+    ctx.beginPath();
+    ctx.moveTo(ex - rx * 0.7, ey - ry * 0.7);
+    ctx.lineTo(ex + rx * 0.7, ey + ry * 0.7);
+    ctx.moveTo(ex + rx * 0.7, ey - ry * 0.7);
+    ctx.lineTo(ex - rx * 0.7, ey + ry * 0.7);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  const pulse = isCharging ? 0.94 + 0.1 * Math.sin(timeMs * 0.012) : 0.89 + 0.07 * Math.sin(timeMs * 0.005);
+  const irx = rx * (isCharging ? 1.05 : 0.96) * pulse;
+  const iry = ry * (isCharging ? 1.05 : 0.96) * pulse;
+
+  const irisGrad = ctx.createRadialGradient(ex, ey, 2 * s, ex, ey, irx);
+  irisGrad.addColorStop(0, '#FFFFFF');
+  irisGrad.addColorStop(0.38, '#FFC94D');
+  irisGrad.addColorStop(0.75, '#FF7A1A');
+  irisGrad.addColorStop(1, 'rgba(255, 110, 20, 0.05)');
+  ctx.fillStyle = irisGrad;
+  ctx.beginPath();
+  ctx.ellipse(ex, ey, irx, iry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const rot1 = timeMs * 0.0018;
+  const rot2 = -timeMs * 0.0026;
+  ctx.strokeStyle = 'rgba(255, 224, 130, 0.92)';
+  ctx.lineWidth = 1.8 * s;
+  ctx.beginPath();
+  ctx.arc(ex, ey, Math.min(irx, iry) * 0.8, rot1, rot1 + Math.PI * 1.48);
+  ctx.stroke();
+  ctx.strokeStyle = '#3E2009';
+  ctx.lineWidth = 2.2 * s;
+  ctx.beginPath();
+  ctx.arc(ex, ey, Math.min(irx, iry) * 0.54, rot2, rot2 + Math.PI * 1.3);
+  ctx.stroke();
+
+  if (phase === 1) {
+    // Heavy riveted bronze shutters over the hollow socket (part when charging)
+    const slit = isCharging ? ry * 0.92 : ry * 0.32;
+    const slatH = ry * 1.1;
+    ctx.fillStyle = '#7E4F22';
+    ctx.strokeStyle = '#2B1607';
+    ctx.lineWidth = 1.6 * s;
+    ctx.fillRect(ex - rx, ey - slit * 0.5 - slatH, rx * 2, slatH);
+    ctx.strokeRect(ex - rx, ey - slit * 0.5 - slatH, rx * 2, slatH);
+    ctx.fillRect(ex - rx, ey + slit * 0.5, rx * 2, slatH);
+    ctx.strokeRect(ex - rx, ey + slit * 0.5, rx * 2, slatH);
+  }
+  ctx.restore();
+
+  // Outer charging convergence rays or eye flash shockwave
+  if (isCharging && !isDying) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 244, 180, 0.9)';
+    ctx.lineWidth = 2 * s;
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * Math.PI * 2 + timeMs * 0.0026;
+      const d = (18 - ((timeMs * 0.04) % 12)) * s;
+      ctx.beginPath();
+      ctx.moveTo(ex + Math.cos(ang) * (d + 12 * s), ey + Math.sin(ang) * (d + 8 * s));
+      ctx.lineTo(ex + Math.cos(ang) * d, ey + Math.sin(ang) * d);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (eyeFlash > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, eyeFlash);
+    const fg = ctx.createRadialGradient(ex, ey, 3 * s, ex, ey, rx * 2.4);
+    fg.addColorStop(0, '#FFFFFF');
+    fg.addColorStop(0.45, 'rgba(255, 240, 170, 0.9)');
+    fg.addColorStop(1, 'rgba(255, 180, 50, 0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.arc(ex, ey, rx * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3 * eyeFlash * s;
+    ctx.beginPath();
+    ctx.arc(ex, ey, rx * (1.2 + (1 - eyeFlash) * 2.2), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 /**
  * Core sculpted bronze head portrait renderer centered at (cx, eyeBaseY) with width headW and height headH.
- * Reused on both the boss board and the Title/Victory screens.
+ * Uses painted raster bust when loaded (with live glowing eye, shutters, Phase 2 cracks, Phase 3 core),
+ * falling back cleanly to the procedural guardian portrait if absent.
  */
 export function renderColossusHead(ctx, cx, eyeBaseY, headW, headH, opts) {
   const {
@@ -328,7 +454,124 @@ export function renderColossusHead(ctx, cx, eyeBaseY, headW, headH, opts) {
     showBar = true,
     eyeFlash = 0,
     withCollar = false,
+    rasterRect = null,
   } = opts;
+
+  const headImg =
+    (phase >= 3 || isDying ? getAsset('boss', 'headP3') : null) ||
+    getAsset('boss', 'headP1');
+
+  if (headImg) {
+    const drawW = rasterRect ? rasterRect.drawW : headW * 0.98;
+    const drawH = rasterRect ? rasterRect.drawH : drawW * (headImg.height / Math.max(1, headImg.width));
+    const drawX = rasterRect ? rasterRect.drawX : cx - drawW * 0.5;
+    const drawY = rasterRect ? rasterRect.drawY : eyeBaseY - drawH * 0.68;
+    const s = drawW / 380;
+
+    ctx.save();
+    // Warm golden sanctuary glow behind Aurex bust
+    const halo = ctx.createRadialGradient(
+      drawX + drawW * 0.45,
+      drawY + drawH * 0.44,
+      drawW * 0.12,
+      drawX + drawW * 0.45,
+      drawY + drawH * 0.46,
+      drawW * 0.65,
+    );
+    halo.addColorStop(0, phase >= 3 ? 'rgba(255, 232, 138, 0.72)' : 'rgba(255, 200, 92, 0.54)');
+    halo.addColorStop(0.6, 'rgba(240, 138, 75, 0.18)');
+    halo.addColorStop(1, 'rgba(240, 138, 75, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.ellipse(drawX + drawW * 0.45, drawY + drawH * 0.46, drawW * 0.62, drawH * 0.56, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.drawImage(headImg, drawX, drawY, drawW, drawH);
+
+    // Code-drawn active Eye in left hollow socket + secondary ember in right socket
+    const ex = drawX + drawW * 0.340;
+    const ey = drawY + drawH * 0.412;
+    const rx = drawW * 0.044;
+    const ry = drawH * 0.036;
+    drawMechanicalEyeInSocket(ctx, ex, ey, rx, ry, { phase, isCharging, isDying, timeMs, eyeFlash }, s);
+
+    // Subtle ember glow in secondary right eye cavity in Phase 2+ or charging
+    if (!isDying && (phase >= 2 || isCharging)) {
+      const rx2 = drawX + drawW * 0.460;
+      const ry2 = drawY + drawH * 0.415;
+      const g2 = ctx.createRadialGradient(rx2, ry2, 1, rx2, ry2, drawW * 0.032);
+      g2.addColorStop(0, 'rgba(255, 195, 95, 0.85)');
+      g2.addColorStop(1, 'rgba(255, 110, 20, 0)');
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.arc(rx2, ry2, drawW * 0.032, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Phase 2 crack overlays drawn in code atop P1 bust
+    if (phase === 2 && !isDying) {
+      ctx.save();
+      ctx.strokeStyle = '#FFE48C';
+      ctx.shadowColor = '#FF9C24';
+      ctx.shadowBlur = 8 * s;
+      ctx.lineWidth = 2.2 * s;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey - ry * 1.1);
+      ctx.lineTo(ex - 14 * s, drawY + drawH * 0.28);
+      ctx.lineTo(ex + 6 * s, drawY + drawH * 0.18);
+      ctx.moveTo(ex + rx * 0.8, ey + ry * 0.8);
+      ctx.lineTo(drawX + drawW * 0.43, drawY + drawH * 0.56);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Phase 3 orbiting bronze fragments around cracked crown
+    if (phase >= 3 && !isDying) {
+      for (let k = 0; k < 6; k++) {
+        const ang = timeMs * 0.0017 + (k * Math.PI * 2) / 6;
+        const fx = drawX + drawW * 0.42 + Math.cos(ang) * drawW * 0.34;
+        const fy = drawY + drawH * 0.32 + Math.sin(ang) * 24 * s;
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(ang * 1.4);
+        ctx.fillStyle = '#D69A42';
+        ctx.strokeStyle = '#2B1406';
+        ctx.lineWidth = 1.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(-7 * s, -4 * s);
+        ctx.lineTo(8 * s, -2 * s);
+        ctx.lineTo(4 * s, 6 * s);
+        ctx.lineTo(-5 * s, 4 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if (showBar) {
+      const barW = 166 * s;
+      const barH = 10 * s;
+      const barCx = drawX + drawW * 0.44;
+      const bx = barCx - barW / 2;
+      const by = Math.max(76, drawY + 4 * s);
+      ctx.fillStyle = 'rgba(20, 10, 5, 0.92)';
+      ctx.fillRect(bx - 2, by - 2, barW + 4, barH + 4);
+      const pipW = barW / maxHp;
+      for (let i = 0; i < maxHp; i++) {
+        ctx.fillStyle = i < hp ? (phase === 1 ? '#C08A3E' : PALETTE.enemyLine) : '#3B2516';
+        ctx.fillRect(bx + i * pipW + 0.5, by, Math.max(1.5, pipW - 1), barH);
+      }
+      ctx.font = `700 ${Math.round(12 * s)}px Georgia, serif`;
+      ctx.fillStyle = '#FFE38A';
+      ctx.textAlign = 'center';
+      ctx.fillText(`AUREX EYE ${hp}/${maxHp} · PHASE ${phase}`, barCx, by - 7 * s);
+    }
+
+    ctx.restore();
+    return;
+  }
+
   const hw = headW / 2;
   const topY = eyeBaseY - headH * 0.84;
   const s = headW / 440;
@@ -900,6 +1143,23 @@ export function drawColossusFace(ctx, state, cam, timeMs, animOverrides = null) 
   const headCx = pMid.x - 10 * cam.scale;
   const shoulderY = pMid.y + 8 * cam.scale;
 
+  const headImg = getAsset('boss', 'headP1');
+  if (headImg) {
+    const rasterRect = computeBossBustRect(pMid, fullBoardW, headImg);
+    renderColossusHead(ctx, headCx, shoulderY - 8 * cam.scale, headW, headH, {
+      phase: state.boss?.phase ?? 1,
+      isCharging: (state.intents || []).some((i) => i.kind === 'gaze'),
+      isDying: eye.hp <= 0 || state.phase === 'won',
+      timeMs,
+      hp: eye.hp,
+      maxHp: eye.maxHp,
+      showBar: true,
+      eyeFlash: animOverrides?.eyeFlash ?? 0,
+      rasterRect,
+    });
+    return;
+  }
+
   drawSanctumBodyAndArms(ctx, state, cam, headCx, shoulderY, headW, headH, timeMs);
 
   renderColossusHead(ctx, headCx, shoulderY - 8 * cam.scale, headW, headH, {
@@ -923,6 +1183,33 @@ export function drawColossusHand(ctx, hand, isSlamming, cam, timeMs) {
   const p = tileToScreen(hand.x, hand.y, tile?.h ?? 0, cam);
   const s = cam.scale * 1.25;
   const lift = isSlamming ? (-14 - Math.sin(timeMs * 0.008) * 3.5) * s : 0;
+
+  const handImg = getAsset('boss', hand.id === 'handL' ? 'handL' : 'handR');
+  if (handImg) {
+    const dw = 78 * s;
+    const dh = dw * (handImg.height / Math.max(1, handImg.width));
+    ctx.save();
+    ctx.translate(p.x, p.y + lift);
+
+    ctx.fillStyle = isSlamming ? 'rgba(255, 75, 46, 0.34)' : 'rgba(0, 0, 0, 0.44)';
+    ctx.beginPath();
+    ctx.ellipse(2 * s, 7 * s - lift, 34 * s, 16 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.drawImage(handImg, -dw * 0.5, -dh + 18 * s, dw, dh);
+
+    const barW = 46 * s;
+    const barH = 6 * s;
+    ctx.fillStyle = 'rgba(20, 12, 8, 0.92)';
+    ctx.fillRect(-barW / 2 - 1, -dh + 8 * s, barW + 2, barH + 2);
+    const pipW = barW / hand.maxHp;
+    for (let i = 0; i < hand.maxHp; i++) {
+      ctx.fillStyle = i < hand.hp ? PALETTE.enemyLine : '#3B2C22';
+      ctx.fillRect(-barW / 2 + i * pipW + 0.5, -dh + 9 * s, Math.max(1.5, pipW - 1), barH);
+    }
+    ctx.restore();
+    return;
+  }
 
   ctx.save();
   ctx.translate(p.x, p.y + lift);

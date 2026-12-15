@@ -4,6 +4,8 @@
  * dynamic silhouettes & distinct silhouettes readable even in 256px thumbnails.
  */
 
+import { getAsset } from './assetLoader.js';
+
 const SPRITE_W = 160;
 const SPRITE_H = 180;
 const CX = 80;
@@ -878,6 +880,10 @@ function drawKind(ctx, kind, facing) {
   }
 }
 
+export function getUnitRaster(kind) {
+  return getAsset('units', kind);
+}
+
 export function getUnitSprite(kind, facing = 'S') {
   const flip = facing === 'W' || facing === 'N' ? 'L' : 'R';
   const key = `${kind}:${flip}`;
@@ -898,6 +904,12 @@ export function drawUnitPortrait(canvas, kind) {
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
+
+  const raster = getAsset('portraits', kind);
+  if (raster) {
+    ctx.drawImage(raster, 0, 0, w, h);
+    return;
+  }
 
   const grad = ctx.createRadialGradient(w * 0.38, h * 0.28, 3, w * 0.5, h * 0.5, w * 0.72);
   grad.addColorStop(0, '#7B5534');

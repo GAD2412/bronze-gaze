@@ -7,11 +7,31 @@
 import { BIOMES, ISO, PALETTE } from '../config.js';
 import { tileAt } from '../rules/battlefield.js';
 import { depthKey, tileToScreen } from './isoProjection.js';
-import { getUnitSprite } from './characterArt.js';
+import { getAsset } from './assetLoader.js';
+import { getUnitRaster, getUnitSprite } from './characterArt.js';
 import { drawColossusFace, drawColossusHand } from './colossusArt.js';
 
 export function drawBackdrop(ctx, w, h, paletteId = 'sandstoneNoon', timeMs = 0) {
   const bio = BIOMES[paletteId] || BIOMES.sandstoneNoon;
+  const bgImg = getAsset('backdrops', paletteId);
+  if (bgImg) {
+    const scale = Math.max(w / bgImg.width, h / bgImg.height);
+    const dw = bgImg.width * scale;
+    const dh = bgImg.height * scale;
+    ctx.drawImage(bgImg, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+
+    // Subtle animated dust/mist drift across clearing
+    ctx.fillStyle = bio.mist;
+    for (let i = 0; i < 4; i++) {
+      const mx = ((i * 260 + timeMs * 0.01) % (w + 120)) - 60;
+      const my = h * (0.20 + (i % 4) * 0.14);
+      ctx.beginPath();
+      ctx.ellipse(mx, my, 48, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+
   const playW = Math.max(400, w - 320);
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, bio.skyTop);
@@ -669,15 +689,22 @@ function drawStructure(ctx, struct, cx, cy, scale) {
     ctx.fill();
     ctx.stroke();
   } else if (struct.kind === 'pylon') {
-    ctx.fillStyle = PALETTE.verdigris;
-    ctx.strokeStyle = '#1C3532';
-    ctx.lineWidth = 2.4;
-    ctx.fillRect(-8, -44, 16, 44);
-    ctx.strokeRect(-8, -44, 16, 44);
-    ctx.fillStyle = PALETTE.enemyLine;
-    ctx.beginPath();
-    ctx.arc(0, -47, 7, 0, Math.PI * 2);
-    ctx.fill();
+    const pylonImg = getUnitRaster('pylon');
+    if (pylonImg) {
+      const dh = 92;
+      const dw = dh * (pylonImg.width / Math.max(1, pylonImg.height));
+      ctx.drawImage(pylonImg, -dw * 0.5, -dh + 10, dw, dh);
+    } else {
+      ctx.fillStyle = PALETTE.verdigris;
+      ctx.strokeStyle = '#1C3532';
+      ctx.lineWidth = 2.4;
+      ctx.fillRect(-8, -44, 16, 44);
+      ctx.strokeRect(-8, -44, 16, 44);
+      ctx.fillStyle = PALETTE.enemyLine;
+      ctx.beginPath();
+      ctx.arc(0, -47, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.restore();
@@ -703,6 +730,28 @@ function drawBoardEnvironmentBase(ctx, board, cam, paletteId, timeMs) {
   const vLeft = { x: pLeft.x - halfW, y: pLeft.y };
 
   ctx.save();
+
+  // Grounding perimeter blend: soft drop shadow + dark clearing rim (removes floating slab cake look)
+  const hasRasterTiles = Boolean(getAsset('tiles', 'sand1'));
+  if (hasRasterTiles) {
+    ctx.save();
+    ctx.shadowColor = paletteId === 'morningCliff' ? 'rgba(8, 14, 20, 0.72)' : 'rgba(20, 10, 4, 0.62)';
+    ctx.shadowBlur = 24 * s;
+    ctx.shadowOffsetY = 12 * s;
+    ctx.fillStyle = 'rgba(18, 10, 5, 0.42)';
+    ctx.strokeStyle = 'rgba(32, 18, 8, 0.55)';
+    ctx.lineWidth = 5 * s;
+    ctx.beginPath();
+    ctx.moveTo(vTop.x, vTop.y);
+    ctx.lineTo(vRight.x, vRight.y);
+    ctx.lineTo(vBot.x, vBot.y + 8 * s);
+    ctx.lineTo(vLeft.x, vLeft.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
 
   // Deep ambient plinth / ground cast shadow under entire board footprint
   const dropY = (ISO.baseSlabH + 34) * s;
@@ -988,18 +1037,42 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
               ctx.restore();
             }
           } else {
-            // Intact weathered rope-plank bridge
-            ctx.fillStyle = '#A6723E';
-            ctx.strokeStyle = '#3D220E';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(pos.x, pos.y - halfH * 0.86);
-            ctx.lineTo(pos.x + halfW * 0.86, pos.y);
-            ctx.lineTo(pos.x, pos.y + halfH * 0.86);
-            ctx.lineTo(pos.x - halfW * 0.86, pos.y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+            // Intact weathered rope-plank bridge (raster texture when loaded)
+            const bridgeImg = getAsset('tiles', 'bridge');
+            if (bridgeImg) {
+              ctx.drawImage(bridgeImg, pos.x - halfW, pos.y - halfH, halfW * 2, halfH * 2);
+            } else {
+              ctx.fillStyle = '#A6723E';
+              ctx.strokeStyle = '#3D220E';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(pos.x, pos.y - halfH * 0.86);
+              ctx.lineTo(pos.x + halfW * 0.86, pos.y);
+              ctx.lineTo(pos.x, pos.y + halfH * 0.86);
+              ctx.lineTo(pos.x - halfW * 0.86, pos.y);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+
+              // Plank slats & braided rope rails
+              ctx.strokeStyle = '#4A2B12';
+              ctx.lineWidth = 1.3;
+              for (let k = -2; k <= 2; k++) {
+                const frac = k * 0.24;
+                ctx.beginPath();
+                ctx.moveTo(pos.x + halfW * (frac - 0.38), pos.y + halfH * (-frac - 0.38));
+                ctx.lineTo(pos.x + halfW * (frac + 0.38), pos.y + halfH * (-frac + 0.38));
+                ctx.stroke();
+              }
+              ctx.strokeStyle = '#D9B67A';
+              ctx.lineWidth = 2.0 * cam.scale;
+              ctx.beginPath();
+              ctx.moveTo(pos.x - halfW * 0.84, pos.y - 2 * cam.scale);
+              ctx.lineTo(pos.x, pos.y - halfH * 0.84 - 2 * cam.scale);
+              ctx.moveTo(pos.x + halfW * 0.84, pos.y - 2 * cam.scale);
+              ctx.lineTo(pos.x, pos.y + halfH * 0.84 - 2 * cam.scale);
+              ctx.stroke();
+            }
 
             // Glowing fracture lines if marked cracked prior to beam collapse
             if (tileOv?.cracked) {
@@ -1011,25 +1084,6 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
               ctx.lineTo(pos.x + halfW * 0.28, pos.y + halfH * 0.3);
               ctx.stroke();
             }
-
-            // Plank slats & braided rope rails
-            ctx.strokeStyle = '#4A2B12';
-            ctx.lineWidth = 1.3;
-            for (let k = -2; k <= 2; k++) {
-              const frac = k * 0.24;
-              ctx.beginPath();
-              ctx.moveTo(pos.x + halfW * (frac - 0.38), pos.y + halfH * (-frac - 0.38));
-              ctx.lineTo(pos.x + halfW * (frac + 0.38), pos.y + halfH * (-frac + 0.38));
-              ctx.stroke();
-            }
-            ctx.strokeStyle = '#D9B67A';
-            ctx.lineWidth = 2.0 * cam.scale;
-            ctx.beginPath();
-            ctx.moveTo(pos.x - halfW * 0.84, pos.y - 2 * cam.scale);
-            ctx.lineTo(pos.x, pos.y - halfH * 0.84 - 2 * cam.scale);
-            ctx.moveTo(pos.x + halfW * 0.84, pos.y - 2 * cam.scale);
-            ctx.lineTo(pos.x, pos.y + halfH * 0.84 - 2 * cam.scale);
-            ctx.stroke();
           }
           ctx.restore();
         }
@@ -1037,6 +1091,37 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
       }
 
       const isTerrace = renderType === 'terrace';
+      const variantKey = `sand${(((x * 37 + y * 91 + x * y * 13) & 0x7fffffff) % 3) + 1}`;
+      const tileTex = getAsset('tiles', variantKey);
+      if (tileTex) {
+        const extrude = (isTerrace ? ISO.terraceH + 6 : 8) * cam.scale;
+        drawIsoPrismBlock(ctx, pos.x, pos.y, halfW, halfH, extrude, isTerrace ? bio.terraceTop : bio.sandTop, bio.sandLeft, bio.sandRight, 'rgba(54, 32, 14, 0.45)', false, isTerrace);
+        ctx.drawImage(tileTex, pos.x - halfW, pos.y - halfH, halfW * 2, halfH * 2);
+        if (isTerrace) {
+          ctx.fillStyle = 'rgba(255, 240, 190, 0.22)';
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y - halfH);
+          ctx.lineTo(pos.x + halfW, pos.y);
+          ctx.lineTo(pos.x, pos.y + halfH);
+          ctx.lineTo(pos.x - halfW, pos.y);
+          ctx.closePath();
+          ctx.fill();
+        } else if (renderType === 'rubble') {
+          drawTileDetails(ctx, tile, x, y, pos, cam.scale, state.palette);
+        }
+        // Subtle crisp grid seam so tactical boundaries stay razor-clear
+        ctx.strokeStyle = isTerrace ? PALETTE.terracotta : 'rgba(64, 38, 16, 0.36)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y - halfH);
+        ctx.lineTo(pos.x + halfW, pos.y);
+        ctx.lineTo(pos.x, pos.y + halfH);
+        ctx.lineTo(pos.x - halfW, pos.y);
+        ctx.closePath();
+        ctx.stroke();
+        continue;
+      }
+
       const isOuterEdge = x === board.w - 1 || y === board.h - 1;
       const extrude =
         (isTerrace ? ISO.terraceH + ISO.baseSlabH : ISO.baseSlabH) * cam.scale +
@@ -1168,14 +1253,30 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
         const rot = ov?.rot ?? 0;
         const offX = (ov?.offsetX ?? 0) * cam.scale;
         const offY = (ov?.offsetY ?? 0) * cam.scale;
-        const sprite = getUnitSprite(u.kind, u.facing);
-        const sw = 126 * unitScale;
-        const sh = 142 * unitScale;
-        ctx.save();
-        ctx.translate(p.x + offX, p.y - jumpY + bob + offY);
-        if (rot !== 0) ctx.rotate(rot);
-        ctx.drawImage(sprite, -sw / 2, -sh + 21 * unitScale, sw, sh);
-        ctx.restore();
+        const rasterImg = getUnitRaster(u.kind);
+        const flipX = u.facing === 'W' || u.facing === 'N';
+
+        if (rasterImg) {
+          // Draw painted raster unit ~1.6 isometric vertical tiles tall anchored at boots on tile center
+          const sizeFactor = u.kind === 'cogHound' ? 74 : u.kind === 'sparkMoth' ? 84 : u.kind === 'bellCaptain' ? 106 : 96;
+          const dh = sizeFactor * unitScale;
+          const dw = dh * (rasterImg.width / Math.max(1, rasterImg.height));
+          ctx.save();
+          ctx.translate(p.x + offX, p.y - jumpY + bob + offY + (u.kind === 'sparkMoth' ? -10 * cam.scale : 5 * cam.scale));
+          if (rot !== 0) ctx.rotate(rot);
+          if (flipX) ctx.scale(-1, 1);
+          ctx.drawImage(rasterImg, -dw * 0.5, -dh, dw, dh);
+          ctx.restore();
+        } else {
+          const sprite = getUnitSprite(u.kind, u.facing);
+          const sw = 126 * unitScale;
+          const sh = 142 * unitScale;
+          ctx.save();
+          ctx.translate(p.x + offX, p.y - jumpY + bob + offY);
+          if (rot !== 0) ctx.rotate(rot);
+          ctx.drawImage(sprite, -sw / 2, -sh + 21 * unitScale, sw, sh);
+          ctx.restore();
+        }
 
         if (ov?.flash) {
           ctx.save();

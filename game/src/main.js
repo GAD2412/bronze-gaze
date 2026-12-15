@@ -16,6 +16,7 @@ import {
   resetSave,
 } from './campaign/campaignProgression.js';
 import { createCamera, fitBoardCamera, updateCamera } from './render/isoProjection.js';
+import { loadAllAssets } from './render/assetLoader.js';
 import { drawBackdrop, drawBattlefield } from './render/battlefieldRenderer.js';
 import { renderColossusHead } from './render/colossusArt.js';
 import { drawGroundOverlays, drawTopOverlays } from './render/tacticalOverlays.js';
@@ -517,68 +518,73 @@ function renderFrame(dtMs, nowMs) {
   }
 }
 
-if (shotId) {
-  const scene = buildShotScene(shotId);
-  state = scene.state;
-  if (scene.screen === 'title') {
-    save = scene.save || save;
+async function boot() {
+  await loadAllAssets();
+  if (shotId) {
+    const scene = buildShotScene(shotId);
+    state = scene.state;
+    if (scene.screen === 'title') {
+      save = scene.save || save;
+      resize();
+      showTitle();
+    } else if (scene.screen === 'victory') {
+      save = scene.save || save;
+      resize();
+      showVictory(scene.stats || { turns: 8, unitsLost: 1 });
+    } else if (scene.screen === 'campaign') {
+      save = scene.save;
+      resize();
+      showCampaign(scene.pendingUpgradeMissionId);
+    } else {
+      currentScreen = 'battle';
+      mountBattleHud();
+      ui.selectedUnitId = scene.selectedUnitId;
+      ui.animatingEnemyPhase = Boolean(scene.animatingEnemyPhase);
+      ui.enemyPhaseSummary = ui.animatingEnemyPhase
+        ? summarizeEnemyEvents(scene.events, state)
+        : [];
+      resize();
+      if (!ui.animatingEnemyPhase && scene.activeAbilityId) {
+        const unit = state.units.find((u) => u.id === ui.selectedUnitId);
+        const abs = unit ? getUnitAbilities(state, unit) : [];
+        ui.activeAbility = abs.find((a) => a.id === scene.activeAbilityId) || null;
+      } else {
+        ui.activeAbility = null;
+      }
+      ui.hoverTile = ui.animatingEnemyPhase ? null : scene.hoverTile;
+      syncDerivedUi();
+      if (scene.events.length > 0) {
+        animator.enqueue(scene.events, state.board);
+        for (let t = 0; t < shotTime; t += 16) {
+          renderFrame(16, t);
+        }
+        if (scene.animatingEnemyPhase) {
+          ui.animatingEnemyPhase = true;
+          ui.enemyPhaseSummary = summarizeEnemyEvents(scene.events, state);
+        }
+        hudDirty = true;
+      }
+    }
+    let paints = 0;
+    function paintShot() {
+      renderFrame(0, shotTime);
+      paints += 1;
+      if (paints < 2) requestAnimationFrame(paintShot);
+      else window.__shotReady = true;
+    }
+    requestAnimationFrame(paintShot);
+  } else {
     resize();
     showTitle();
-  } else if (scene.screen === 'victory') {
-    save = scene.save || save;
-    resize();
-    showVictory(scene.stats || { turns: 8, unitsLost: 1 });
-  } else if (scene.screen === 'campaign') {
-    save = scene.save;
-    resize();
-    showCampaign(scene.pendingUpgradeMissionId);
-  } else {
-    currentScreen = 'battle';
-    mountBattleHud();
-    ui.selectedUnitId = scene.selectedUnitId;
-    ui.animatingEnemyPhase = Boolean(scene.animatingEnemyPhase);
-    ui.enemyPhaseSummary = ui.animatingEnemyPhase
-      ? summarizeEnemyEvents(scene.events, state)
-      : [];
-    resize();
-    if (!ui.animatingEnemyPhase && scene.activeAbilityId) {
-      const unit = state.units.find((u) => u.id === ui.selectedUnitId);
-      const abs = unit ? getUnitAbilities(state, unit) : [];
-      ui.activeAbility = abs.find((a) => a.id === scene.activeAbilityId) || null;
-    } else {
-      ui.activeAbility = null;
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(50, now - last);
+      last = now;
+      renderFrame(dt, now);
+      requestAnimationFrame(loop);
     }
-    ui.hoverTile = ui.animatingEnemyPhase ? null : scene.hoverTile;
-    syncDerivedUi();
-    if (scene.events.length > 0) {
-      animator.enqueue(scene.events, state.board);
-      for (let t = 0; t < shotTime; t += 16) {
-        renderFrame(16, t);
-      }
-      if (scene.animatingEnemyPhase) {
-        ui.animatingEnemyPhase = true;
-        ui.enemyPhaseSummary = summarizeEnemyEvents(scene.events, state);
-      }
-      hudDirty = true;
-    }
-  }
-  let paints = 0;
-  function paintShot() {
-    renderFrame(0, shotTime);
-    paints += 1;
-    if (paints < 2) requestAnimationFrame(paintShot);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paintShot);
-} else {
-  resize();
-  showTitle();
-  let last = performance.now();
-  function loop(now) {
-    const dt = Math.min(50, now - last);
-    last = now;
-    renderFrame(dt, now);
     requestAnimationFrame(loop);
   }
-  requestAnimationFrame(loop);
 }
+
+boot();
