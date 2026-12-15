@@ -19,16 +19,6 @@ export function drawBackdrop(ctx, w, h, paletteId = 'sandstoneNoon', timeMs = 0)
     const dw = bgImg.width * scale;
     const dh = bgImg.height * scale;
     ctx.drawImage(bgImg, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
-
-    // Subtle animated dust/mist drift across clearing
-    ctx.fillStyle = bio.mist;
-    for (let i = 0; i < 4; i++) {
-      const mx = ((i * 260 + timeMs * 0.01) % (w + 120)) - 60;
-      const my = h * (0.20 + (i % 4) * 0.14);
-      ctx.beginPath();
-      ctx.ellipse(mx, my, 48, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
     return;
   }
 
@@ -330,16 +320,6 @@ export function drawBackdrop(ctx, w, h, paletteId = 'sandstoneNoon', timeMs = 0)
   ctx.closePath();
   ctx.fill();
   ctx.restore();
-
-  // Subtle ambient sunlit dust drifts
-  ctx.fillStyle = bio.mist;
-  for (let i = 0; i < 5; i++) {
-    const mx = ((i * 230 + timeMs * 0.01) % (w + 100)) - 50;
-    const my = h * (0.22 + (i % 4) * 0.13);
-    ctx.beginPath();
-    ctx.ellipse(mx, my, 46, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
 }
 
 function drawIsoPrismBlock(
