@@ -88,6 +88,7 @@ export function parseAsciiBoard(lines, meta = {}) {
           structures.push({
             id: 'eye',
             kind: 'eye',
+            name: 'Colossus Eye',
             x: eyeStart,
             y,
             w: x - eyeStart + 1,
@@ -140,6 +141,7 @@ export function parseAsciiBoard(lines, meta = {}) {
           structures.push({
             id: `relay${relayCount}`,
             kind: 'relay',
+            name: `Solar Relay ${relayCount}`,
             x,
             y,
             hp: 3,
@@ -154,6 +156,7 @@ export function parseAsciiBoard(lines, meta = {}) {
           structures.push({
             id: `pylon${pylonCount}`,
             kind: 'pylon',
+            name: `Choir Pylon ${pylonCount}`,
             x,
             y,
             hp: 3,

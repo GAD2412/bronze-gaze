@@ -6,6 +6,7 @@
 import { resolveQueuedIntents, resolveSpawns } from './enemyIntent.js';
 import { planEnemyTurn } from './enemyAI.js';
 import { checkObjectives } from './missionObjectives.js';
+import { syncBossPhases } from './bossAurex.js';
 
 /**
  * Runs the full enemy phase per GAME_DESIGN §3:
@@ -20,10 +21,12 @@ export function runEnemyPhase(state, events = []) {
   state.phase = 'enemy';
 
   resolveQueuedIntents(state, events);
+  syncBossPhases(state, events);
   let obj = checkObjectives(state, events);
   if (obj.status !== 'ongoing') return state;
 
   resolveSpawns(state, events);
+  syncBossPhases(state, events);
   obj = checkObjectives(state, events);
   if (obj.status !== 'ongoing') return state;
 
@@ -96,6 +99,12 @@ export function getTurnOrderData(state) {
         maxHp: eye?.maxHp ?? 12,
         phase: state.boss?.phase ?? 1,
         gazeCharge: state.boss?.gazeCharge ?? 0,
+        gazeLabel:
+          (state.boss?.phase ?? 1) === 1
+            ? `GAZE ${state.boss?.gazeCharge ?? 0}/2`
+            : (state.boss?.phase ?? 1) === 2
+              ? 'GAZE READY'
+              : 'GAZE ×2',
       }
     : null;
 

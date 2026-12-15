@@ -134,8 +134,9 @@ export function renderForecastPanel(container, forecastResult, invalidReason, ac
     container.appendChild(none);
   } else {
     for (const h of hits.slice(0, 5)) {
+      const isBad = h.targetSide === 'squad' || h.targetId.startsWith('relay');
       const line = document.createElement('div');
-      line.className = `forecast-impact ${h.targetSide === 'squad' ? 'impact-bad' : 'impact-good'}`;
+      line.className = `forecast-impact ${isBad ? 'impact-bad' : 'impact-good'}`;
       const orderTag = h.order ? `#${h.order} ` : '';
       line.textContent = `${orderTag}${h.targetName}: HP ${h.hpBefore} → ${h.hpAfter}${h.killed ? ' (KILL)' : ''}`;
       container.appendChild(line);

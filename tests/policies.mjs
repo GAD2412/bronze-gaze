@@ -33,6 +33,8 @@ function incomingEnemyDamage(prev) {
   for (const h of prev.hits) {
     if (h.targetSide === 'choir' || h.targetId.startsWith('pylon')) {
       dmg += h.amount + (h.killed ? 12 : 0);
+    } else if (h.targetId === 'eye') {
+      dmg += h.amount * 6 + (h.killed ? 40 : 0);
     }
   }
   return dmg;
@@ -58,6 +60,8 @@ function scoreAction(policyName, beforeState, fc) {
   for (const st of fc.structureChanges) {
     const delta = st.hpBefore - st.hpAfter;
     if (st.kind === 'pylon') pylonDmg += delta * 4 + (st.destroyed ? 40 : 0);
+    else if (st.kind === 'eye') pylonDmg += delta * 8 + (st.destroyed ? 80 : 0);
+    else if (st.kind === 'hand') pylonDmg += delta * 3 + (st.destroyed ? 18 : 0);
     else if (st.kind === 'relay') relayDmg += delta * 6 + (st.destroyed ? 80 : 0);
   }
 
@@ -103,6 +107,12 @@ function chooseApproachTargets(state) {
   } else if (state.objective === 'killCaptain') {
     const cap = state.units.find((u) => u.kind === 'bellCaptain' && u.hp > 0);
     if (cap) targets.push(cap);
+  } else if (state.objective === 'boss') {
+    for (const u of state.units) {
+      if (u.side === 'choir' && u.hp > 0) targets.push(u);
+    }
+    const eye = state.structures.find((s) => s.kind === 'eye' && s.hp > 0);
+    if (eye) targets.push({ x: 5, y: 1 });
   }
   if (targets.length === 0) {
     for (const u of state.units) {
@@ -214,7 +224,7 @@ export function runPolicy(missionId, policyName, upgrades = []) {
 export const POLICIES = ['greedyDamage', 'protector', 'lightBender', 'passive'];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  for (const mId of ['m1', 'm2', 'm3', 'm4']) {
+  for (const mId of ['m1', 'm2', 'm3', 'm4', 'm5']) {
     for (const p of POLICIES) {
       const r = runPolicy(mId, p);
       console.log(

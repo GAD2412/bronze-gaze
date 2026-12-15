@@ -160,6 +160,17 @@ html, body {
   display: block;
 }
 
+.strip-boss {
+  background: linear-gradient(180deg, #8a5a24, #5a3411);
+  border: 1px solid #ffc94d;
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffe38a;
+  white-space: nowrap;
+}
+
 .top-actions {
   display: flex;
   align-items: center;
@@ -764,39 +775,57 @@ button:disabled {
 }
 
 .upgrade-modal {
-  width: 660px;
+  width: 720px;
+  background: linear-gradient(160deg, #f6e7c6, #e1c48f);
+  border: 3px solid #7d4e1e;
+  color: #2b1d14;
+}
+
+.upgrade-modal .title-eyebrow {
+  color: #7d4e1e;
+  font-size: 13px;
+}
+
+.upgrade-modal .modal-title {
+  color: #3d210b;
+  font-size: 28px;
+}
+
+.upgrade-modal .modal-text {
+  color: #4a2e16;
+  font-size: 16px;
 }
 
 .upgrade-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 16px;
 }
 
 .upgrade-option {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   text-align: left;
-  background: rgba(74, 48, 28, 0.85);
-  border: 2px solid #c9a25a;
-  padding: 14px;
+  background: rgba(54, 34, 18, 0.94);
+  border: 2px solid #b57b2f;
+  padding: 16px;
   color: #f7ecd6;
 }
 
 .upgrade-option:hover {
-  background: rgba(110, 72, 38, 0.95);
+  background: rgba(74, 46, 22, 0.98);
   border-color: #ffe38a;
 }
 
 .upgrade-option canvas {
-  border: 1.5px solid #c9a25a;
+  border: 2px solid #c9a25a;
   border-radius: 4px;
   flex-shrink: 0;
 }
 
 .upg-opt-hero {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #63e0f0;
   text-transform: uppercase;
@@ -804,15 +833,15 @@ button:disabled {
 
 .upg-opt-name {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 18px;
+  font-size: 21px;
   font-weight: 700;
   color: #ffc94d;
-  margin: 2px 0 4px;
+  margin: 2px 0 5px;
 }
 
 .upg-opt-desc {
-  font-size: 13px;
-  color: #e6d7bd;
-  line-height: 1.35;
+  font-size: 15px;
+  color: #f4e6cf;
+  line-height: 1.4;
 }
 

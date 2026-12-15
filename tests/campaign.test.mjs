@@ -23,13 +23,13 @@ function makeMemoryStorage() {
   };
 }
 
-describe('T9 Campaign Balance Policies (M1-M4)', () => {
-  it('each mission M1-M4 is won by >=2 non-passive policies, lost by passive, and uses all 8 abilities', () => {
+describe('T9 Campaign Balance Policies (M1-M5)', () => {
+  it('each mission M1-M5 is won by >=2 non-passive policies, lost by passive, and uses all 8 abilities', () => {
     const usedAbilities = new Set();
     let totalTurns = 0;
     let totalActiveRuns = 0;
 
-    for (const mId of ['m1', 'm2', 'm3', 'm4']) {
+    for (const mId of ['m1', 'm2', 'm3', 'm4', 'm5']) {
       const passive = runPolicy(mId, 'passive');
       assert.equal(passive.outcome, 'lost', `${mId} passive policy must lose`);
 

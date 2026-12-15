@@ -9,6 +9,7 @@ import { ABILITIES, isValidAbilityTarget } from './unitAbilities.js';
 import { planEnemyTurn } from './enemyAI.js';
 import { checkObjectives } from './missionObjectives.js';
 import { runEnemyPhase } from './turnOrder.js';
+import { syncBossPhases } from './bossAurex.js';
 
 /**
  * Deterministic deep clone for plain JSON-serializable BattleState objects.
@@ -135,6 +136,7 @@ export function applyAction(state, action) {
     }
 
     const events = [{ e: 'move', unitId: unit.id, path }];
+    syncBossPhases(next, events);
     checkObjectives(next, events);
     return { ok: true, state: next, events };
   }
@@ -172,6 +174,7 @@ export function applyAction(state, action) {
     ab.execute(next, unit, action, events);
     unit.acted = true;
     delete unit.movedFrom;
+    syncBossPhases(next, events);
     checkObjectives(next, events);
     return { ok: true, state: next, events };
   }

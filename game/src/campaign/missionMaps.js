@@ -137,6 +137,38 @@ export const MISSIONS = Object.freeze({
       { turn: 5, spawns: [{ x: 4, y: 0, kind: 'sparkMoth' }] },
     ],
   }),
+
+  m5: Object.freeze({
+    id: 'm5',
+    number: 5,
+    name: 'The Gaze of Aurex',
+    palette: 'goldenDusk',
+    objective: 'boss',
+    objectiveText: 'Destroy the Eye of Aurex',
+    maxTurn: 25,
+    ascii: [
+      'BBBEEEEBBB',
+      '..........',
+      '..../.....',
+      '.#......#.',
+      '..\\....*..',
+      '....^^....',
+      './......\\.',
+      '..,....,..',
+      '..........',
+    ],
+    structures: [
+      { id: 'handL', kind: 'hand', name: 'Left Hand', x: 1, y: 1, hp: 5, maxHp: 5, beamOnly: false },
+      { id: 'handR', kind: 'hand', name: 'Right Hand', x: 8, y: 1, hp: 5, maxHp: 5, beamOnly: false },
+    ],
+    boss: { phase: 1, gazeCharge: 0 },
+    units: [
+      { id: 'ysolde', kind: 'shieldwright', x: 3, y: 7, facing: 'N' },
+      { id: 'tamsin', kind: 'glasswright', x: 1, y: 7, facing: 'N' },
+      { id: 'oduya', kind: 'hooklancer', x: 6, y: 7, facing: 'N' },
+      { id: 'pell', kind: 'sunseer', x: 5, y: 8, facing: 'N' },
+    ],
+  }),
 });
 
 export const MISSION_ORDER = ['m1', 'm2', 'm3', 'm4', 'm5'];

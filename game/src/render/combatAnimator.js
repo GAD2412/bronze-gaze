@@ -54,6 +54,10 @@ export function createCombatAnimator(particles, cam) {
     let coilCount = 0;
     let fallCount = 0;
     let hitCount = 0;
+    let eyeHitAmount = 0;
+    let shutterBroke = false;
+    let bossDefeated = false;
+    let prevCoilAt = null;
 
     for (const ev of events || []) {
       if (ev.e === 'move') {
@@ -72,7 +76,8 @@ export function createCombatAnimator(particles, cam) {
         queue.push({ type: 'split', ev, board, elapsed: 0, duration: scaleDur(60) });
       } else if (ev.e === 'coilDischarge') {
         coilCount += 1;
-        queue.push({ type: 'coilDischarge', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.coilStep) });
+        queue.push({ type: 'coilDischarge', ev, prevCoilAt, board, elapsed: 0, duration: scaleDur(TIMINGS.coilStep) });
+        prevCoilAt = ev.at;
       } else if (ev.e === 'bridgeCollapse') {
         queue.push({ type: 'bridgeCollapse', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.bridgeCollapse) });
       } else if (ev.e === 'fall') {
@@ -84,11 +89,21 @@ export function createCombatAnimator(particles, cam) {
       } else if (ev.e === 'death') {
         queue.push({ type: 'death', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.death) });
       } else if (ev.e === 'eyeHit') {
+        eyeHitAmount += ev.amount;
         queue.push({ type: 'eyeHit', ev, board, elapsed: 0, duration: scaleDur(160) });
+      } else if (ev.e === 'phase' && ev.shutterBreak) {
+        shutterBroke = true;
+        queue.push({ type: 'shutterBreak', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.shutterBreak) });
+      } else if (ev.e === 'objective' && ev.status === 'won') {
+        bossDefeated = true;
+        queue.push({ type: 'bossDefeat', ev, board, elapsed: 0, duration: scaleDur(450) });
       }
     }
 
-    if (coilCount >= 2) showBanner(`CHAIN ×${coilCount}`);
+    if (bossDefeated && eyeHitAmount > 0) showBanner('AUREX SHATTERED');
+    else if (shutterBroke) showBanner('THE EYE CRACKS');
+    else if (eyeHitAmount >= 4) showBanner(`REFLECTED GAZE −${eyeHitAmount}`);
+    else if (coilCount >= 2) showBanner(`CHAIN ×${coilCount}`);
     else if (fallCount >= 1) showBanner(`BRIDGE FALLS — ${fallCount} FELL`);
     else if (reflectCount >= 2) showBanner(`LIGHT BENT ×${reflectCount}`);
     else if (reflectCount >= 1 && hitCount >= 2) showBanner(`REFLECTED BEAM — ${hitCount} HIT`);
@@ -104,8 +119,23 @@ export function createCombatAnimator(particles, cam) {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 14, '#A8F5FF', 0.18, 'shard');
     } else if (ev.e === 'coilDischarge') {
-      activeArcs.push({ at: ev.at, alpha: 1, life: scaleDur(360) });
+      activeArcs.push({ at: ev.at, prev: step.prevCoilAt || null, alpha: 1, life: scaleDur(640), maxLife: scaleDur(640) });
       triggerShake(cam, 4, 180);
+    } else if (step.type === 'shutterBreak') {
+      const p = worldToScreen(board, { x: 4.5, y: 0 });
+      particles.spawnFan(p.x, p.y - 26 * cam.scale, Math.PI / 2, 22, '#FFE38A', 0.22, 'shard');
+      triggerShake(cam, 7, 360);
+      showBanner('THE EYE CRACKS');
+    } else if (step.type === 'bossDefeat') {
+      triggerShake(cam, 8, 450);
+      for (let y = 0; y < board.h; y++) {
+        for (let x = 0; x < board.w; x++) {
+          if (tileAt(board, x, y).t === 'mirror') {
+            const mp = worldToScreen(board, { x, y });
+            particles.spawnFan(mp.x, mp.y - 20 * cam.scale, -Math.PI / 2, 10, '#FFF6C8', 0.18, 'spark');
+          }
+        }
+      }
     } else if (ev.e === 'bridgeCollapse') {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y, Math.PI / 2, 10, '#8A5E35', 0.11, 'debris');
@@ -121,7 +151,7 @@ export function createCombatAnimator(particles, cam) {
       }
     } else if (ev.e === 'eyeHit') {
       triggerShake(cam, 6, 300);
-      showBanner(`REFLECTED GAZE −${ev.amount}`);
+      showBanner(ev.amount >= 4 ? `REFLECTED GAZE −${ev.amount}` : `EYE HIT −${ev.amount}`);
     } else if (ev.e === 'death') {
       const u = state.units.find((x) => x.id === ev.unitId);
       if (u) {
@@ -152,7 +182,7 @@ export function createCombatAnimator(particles, cam) {
     for (let i = activeArcs.length - 1; i >= 0; i--) {
       const a = activeArcs[i];
       a.life -= dtMs;
-      a.alpha = Math.max(0, a.life / 360);
+      a.alpha = Math.max(0, a.life / (a.maxLife || 640));
       if (a.life <= 0) activeArcs.splice(i, 1);
     }
 

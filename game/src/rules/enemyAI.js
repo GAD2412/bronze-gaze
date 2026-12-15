@@ -18,6 +18,7 @@ import { CHOIR_DEFS } from './unitRoster.js';
 import { traceBeam } from './beamTracer.js';
 import { computeAttackDamage } from './unitAbilities.js';
 import { resolveQueuedIntents } from './enemyIntent.js';
+import { planBossTurn } from './bossAurex.js';
 
 function collectQueuedBeamTiles(state) {
   const tiles = new Set();
@@ -430,6 +431,11 @@ export function planEnemyTurn(state, events = []) {
       dir: s.dir || 'S',
       damage: 3,
     });
+  }
+
+  // Queue Boss Aurex (Hands + Eye Gaze)
+  if (state.boss) {
+    nextOrder = planBossTurn(state, nextOrder);
   }
 
   return state.intents;

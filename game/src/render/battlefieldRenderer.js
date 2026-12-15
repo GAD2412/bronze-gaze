@@ -8,6 +8,7 @@ import { BIOMES, ISO, PALETTE } from '../config.js';
 import { tileAt } from '../rules/battlefield.js';
 import { depthKey, tileToScreen } from './isoProjection.js';
 import { getUnitSprite } from './characterArt.js';
+import { drawColossusFace, drawColossusHand } from './colossusArt.js';
 
 export function drawBackdrop(ctx, w, h, paletteId = 'sandstoneNoon', timeMs = 0) {
   const bio = BIOMES[paletteId] || BIOMES.sandstoneNoon;
@@ -387,7 +388,12 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
       const pos = tileToScreen(x, y, tile.h, cam);
 
       if (tile.t === 'chasm') {
-        ctx.fillStyle = bio.chasmDeep;
+        // (a) Deep void gradient + inner cliff walls + drifting mist (never flat squares)
+        const voidGrad = ctx.createLinearGradient(pos.x, pos.y - halfH, pos.x, pos.y + halfH);
+        voidGrad.addColorStop(0, bio.chasmTop);
+        voidGrad.addColorStop(0.55, bio.chasmDeep);
+        voidGrad.addColorStop(1, '#0A0604');
+        ctx.fillStyle = voidGrad;
         ctx.beginPath();
         ctx.moveTo(pos.x, pos.y - halfH);
         ctx.lineTo(pos.x + halfW, pos.y);
@@ -395,9 +401,54 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
         ctx.lineTo(pos.x - halfW, pos.y);
         ctx.closePath();
         ctx.fill();
+
+        // Inner rocky cliff rim along upper-left & upper-right cut edges
+        const cliffDepth = 10 * cam.scale;
+        ctx.fillStyle = 'rgba(122, 86, 52, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(pos.x - halfW, pos.y);
+        ctx.lineTo(pos.x, pos.y - halfH);
+        ctx.lineTo(pos.x, pos.y - halfH + cliffDepth);
+        ctx.lineTo(pos.x - halfW + 4 * cam.scale, pos.y + 2 * cam.scale);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(72, 48, 28, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y - halfH);
+        ctx.lineTo(pos.x + halfW, pos.y);
+        ctx.lineTo(pos.x + halfW - 4 * cam.scale, pos.y + 2 * cam.scale);
+        ctx.lineTo(pos.x, pos.y - halfH + cliffDepth);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle drifting mist streak across chasm void (no repetitive per-tile ovals)
+        const drift = Math.sin(timeMs * 0.0014 + x * 0.7 + y * 0.5) * 10 * cam.scale;
+        ctx.save();
+        ctx.globalAlpha = 0.28;
         ctx.strokeStyle = bio.mist;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 4 * cam.scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pos.x - halfW * 0.45 + drift, pos.y + 4 * cam.scale);
+        ctx.lineTo(pos.x + halfW * 0.45 + drift, pos.y - 2 * cam.scale);
         ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(20, 12, 8, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y - halfH);
+        ctx.lineTo(pos.x + halfW, pos.y);
+        ctx.lineTo(pos.x, pos.y + halfH);
+        ctx.lineTo(pos.x - halfW, pos.y);
+        ctx.closePath();
+        ctx.stroke();
+        continue;
+      }
+
+      if (tile.t === 'colossus' || tile.t === 'eye') {
+        drawIsoPrismBlock(ctx, pos.x, pos.y, halfW, halfH, (ISO.terraceH + ISO.baseSlabH) * cam.scale, '#7D5126', '#613B18', '#42250D', '#331A07');
         continue;
       }
 
@@ -439,7 +490,12 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
     uiState.drawGroundOverlays(ctx, cam);
   }
 
-  // Pass 3: Depth-sorted props, structures, and 80-100px hero units
+  // Pass 2.5: Colossus face at top of boss map
+  if (state.boss) {
+    drawColossusFace(ctx, state, cam, timeMs);
+  }
+
+  // Pass 3: Depth-sorted props, structures, hands, and 80-100px hero units
   const drawables = [];
   for (let y = 0; y < board.h; y++) {
     for (let x = 0; x < board.w; x++) {
@@ -457,7 +513,15 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
   }
 
   for (const s of state.structures) {
-    if (s.hp <= 0 || s.kind === 'eye' || s.kind === 'hand') continue;
+    if (s.hp <= 0 || s.kind === 'eye') continue;
+    if (s.kind === 'hand') {
+      const isSlamming = (state.intents || []).some((i) => i.ownerId === s.id);
+      drawables.push({
+        key: depthKey(s.x, s.y, 2),
+        draw: () => drawColossusHand(ctx, s, isSlamming, cam, timeMs),
+      });
+      continue;
+    }
     drawables.push({
       key: depthKey(s.x, s.y, 2),
       draw: () => {

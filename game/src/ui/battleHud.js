@@ -72,6 +72,9 @@ export function createBattleHud(root, handlers) {
     } else if (state.objective === 'killCaptain') {
       const cap = state.units.find((u) => u.kind === 'bellCaptain');
       progress = cap ? `(Captain HP ${cap.hp}/${cap.maxHp})` : '';
+    } else if (state.objective === 'boss') {
+      const eye = state.structures.find((s) => s.kind === 'eye');
+      progress = eye ? `(Eye HP ${eye.hp}/${eye.maxHp} · P${state.boss?.phase ?? 1})` : '';
     }
     missionObjEl.textContent = `${state.objectiveText || ''} ${progress}`.trim();
 
@@ -131,17 +134,19 @@ export function createBattleHud(root, handlers) {
       const enWrap = document.createElement('div');
       enWrap.className = 'strip-group';
       const activeIntents = strip.intents.filter((i) => i.active);
-      const compactIntents = activeIntents.length >= 6;
+      const compactIntents = activeIntents.length >= 6 || Boolean(strip.boss);
       for (const intent of activeIntents) {
         const chip = document.createElement('div');
         chip.className = 'strip-intent';
         chip.title = `${intent.ownerName}: ${intentShortLabel(intent.kind)} (${intent.damage} dmg)`;
 
-        const mini = document.createElement('canvas');
-        mini.width = 24;
-        mini.height = 24;
-        drawUnitPortrait(mini, intent.ownerKind);
-        chip.appendChild(mini);
+        if (intent.ownerKind !== 'eye' && intent.ownerKind !== 'hand') {
+          const mini = document.createElement('canvas');
+          mini.width = 24;
+          mini.height = 24;
+          drawUnitPortrait(mini, intent.ownerKind);
+          chip.appendChild(mini);
+        }
 
         const txt = document.createElement('span');
         const label = compactIntents ? '' : ` ${intentShortLabel(intent.kind)}`;
@@ -150,6 +155,16 @@ export function createBattleHud(root, handlers) {
         enWrap.appendChild(chip);
       }
       turnStripEl.appendChild(enWrap);
+
+      if (strip.boss) {
+        const bossArrow = document.createElement('span');
+        bossArrow.className = 'strip-arrow';
+        bossArrow.textContent = '▸';
+        const bossChip = document.createElement('div');
+        bossChip.className = 'strip-boss';
+        bossChip.textContent = `AUREX · ${strip.boss.gazeLabel}`;
+        turnStripEl.append(bossArrow, bossChip);
+      }
     }
 
     // Right panel: unit card or enemy/intent summary
