@@ -1171,7 +1171,6 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
         continue;
       }
 
-      const isOuterEdge = x === board.w - 1 || y === board.h - 1;
       const extrude =
         (isTerrace ? ISO.terraceH + ISO.baseSlabH : ISO.baseSlabH) * cam.scale +
         (isOuterEdge ? 26 * cam.scale : 0);
