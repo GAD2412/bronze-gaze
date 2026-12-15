@@ -314,9 +314,28 @@ function drawSanctumBodyAndArms(ctx, state, cam, cx, shoulderY, headW, headH, ti
   ctx.restore();
 }
 
+// Exact measured center & inner radius of Aurex's open left eye socket in aurex_head_p1/p3.webp (768x856 px)
+export const AUREX_SOCKET_PX = {
+  imgW: 768,
+  imgH: 856,
+  eyeX: 254,
+  eyeY: 348,
+  rx: 22,
+  ry: 18,
+};
+
+export function getBustEyeMetrics(drawX, drawY, drawW, drawH) {
+  return {
+    x: drawX + drawW * (AUREX_SOCKET_PX.eyeX / AUREX_SOCKET_PX.imgW),
+    y: drawY + drawH * (AUREX_SOCKET_PX.eyeY / AUREX_SOCKET_PX.imgH),
+    rx: drawW * (AUREX_SOCKET_PX.rx / AUREX_SOCKET_PX.imgW),
+    ry: drawH * (AUREX_SOCKET_PX.ry / AUREX_SOCKET_PX.imgH),
+  };
+}
+
 function computeBossBustRect(pMid, fullBoardW, img) {
   const drawW = Math.min(410, fullBoardW * 0.45);
-  const aspect = img ? img.height / Math.max(1, img.width) : 1.11;
+  const aspect = img ? img.height / Math.max(1, img.width) : AUREX_SOCKET_PX.imgH / AUREX_SOCKET_PX.imgW;
   const drawH = drawW * aspect;
   const cx = pMid.x + 8 * (drawW / 380);
   const bottomY = pMid.y + 42 * (drawW / 380);
@@ -330,10 +349,11 @@ export function getColossusEyeAnchor(state, cam) {
   const pLeft = tileToScreen(0, state.board.h, 0, cam);
   const pRight = tileToScreen(state.board.w, 0, 0, cam);
   const fullBoardW = Math.max(520, pRight.x - pLeft.x);
-  const headImg = getAsset('boss', 'headP1');
+  const headImg = getAsset('boss', 'headP1') || getAsset('boss', 'headP3');
   if (headImg) {
     const r = computeBossBustRect(pMid, fullBoardW, headImg);
-    return { x: r.drawX + r.drawW * 0.34, y: r.drawY + r.drawH * 0.412 };
+    const m = getBustEyeMetrics(r.drawX, r.drawY, r.drawW, r.drawH);
+    return { x: m.x, y: m.y };
   }
   return { x: pMid.x - 42 * cam.scale, y: pMid.y - 68 * cam.scale };
 }
@@ -488,25 +508,13 @@ export function renderColossusHead(ctx, cx, eyeBaseY, headW, headH, opts) {
 
     ctx.drawImage(headImg, drawX, drawY, drawW, drawH);
 
-    // Code-drawn active Eye in left hollow socket + secondary ember in right socket
-    const ex = drawX + drawW * 0.340;
-    const ey = drawY + drawH * 0.412;
-    const rx = drawW * 0.044;
-    const ry = drawH * 0.036;
+    // Code-drawn active Eye strictly inside measured socket center (one eye only)
+    const eyeM = getBustEyeMetrics(drawX, drawY, drawW, drawH);
+    const ex = eyeM.x;
+    const ey = eyeM.y;
+    const rx = eyeM.rx;
+    const ry = eyeM.ry;
     drawMechanicalEyeInSocket(ctx, ex, ey, rx, ry, { phase, isCharging, isDying, timeMs, eyeFlash }, s);
-
-    // Subtle ember glow in secondary right eye cavity in Phase 2+ or charging
-    if (!isDying && (phase >= 2 || isCharging)) {
-      const rx2 = drawX + drawW * 0.460;
-      const ry2 = drawY + drawH * 0.415;
-      const g2 = ctx.createRadialGradient(rx2, ry2, 1, rx2, ry2, drawW * 0.032);
-      g2.addColorStop(0, 'rgba(255, 195, 95, 0.85)');
-      g2.addColorStop(1, 'rgba(255, 110, 20, 0)');
-      ctx.fillStyle = g2;
-      ctx.beginPath();
-      ctx.arc(rx2, ry2, drawW * 0.032, 0, Math.PI * 2);
-      ctx.fill();
-    }
 
     // Phase 2 crack overlays drawn in code atop P1 bust
     if (phase === 2 && !isDying) {

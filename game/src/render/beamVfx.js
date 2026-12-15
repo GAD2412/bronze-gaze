@@ -6,6 +6,7 @@
 import { PALETTE } from '../config.js';
 import { tileAt } from '../rules/battlefield.js';
 import { tileToScreen } from './isoProjection.js';
+import { getColossusEyeAnchor } from './colossusArt.js';
 
 function drawForkedBolt(ctx, x1, y1, x2, y2, seed, scale, amp = 10) {
   const dx = x2 - x1;
@@ -139,10 +140,18 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
 
   // Mirror bounce flares, diamond bursts, and concentrated Eye impact shockwaves
   for (const ring of activeRings || []) {
-    const tR = tileAt(state.board, ring.at.x, ring.at.y);
-    const pR = tileToScreen(ring.at.x, ring.at.y, tR?.h ?? 0, cam);
-    const rx = pR.x + (ring.offsetX ?? 0) * cam.scale;
-    const ry = pR.y + (ring.offsetY ?? -22) * cam.scale;
+    let rx;
+    let ry;
+    if (ring.useEyeAnchor) {
+      const eyePos = getColossusEyeAnchor(state, cam);
+      rx = eyePos.x;
+      ry = eyePos.y;
+    } else {
+      const tR = tileAt(state.board, Math.round(ring.at.x), Math.round(ring.at.y));
+      const pR = tileToScreen(ring.at.x, ring.at.y, tR?.h ?? 0, cam);
+      rx = pR.x + (ring.offsetX ?? 0) * cam.scale;
+      ry = pR.y + (ring.offsetY ?? -22) * cam.scale;
+    }
     const prog = 1 - ring.life / Math.max(1, ring.maxLife);
     const maxRad = ring.radius ?? 36;
     const rad = (10 + prog * maxRad) * cam.scale;

@@ -3,6 +3,7 @@
  */
 
 import { getAsset } from './assetLoader.js';
+import { getBustEyeMetrics } from './colossusArt.js';
 
 export function drawMissionVignette(canvas, missionId) {
   const ctx = canvas.getContext('2d');
@@ -123,9 +124,8 @@ export function drawMissionVignette(canvas, missionId) {
       const dh = h * 0.92;
       const dw = dh * (bossImg.width / Math.max(1, bossImg.height));
       ctx.drawImage(bossImg, (w - dw) * 0.5, h * 0.04, dw, dh);
-      const ex = (w - dw) * 0.5 + dw * 0.34;
-      const ey = h * 0.04 + dh * 0.412;
-      const eg = ctx.createRadialGradient(ex, ey, 1, ex, ey, 9);
+      const { x: ex, y: ey } = getBustEyeMetrics((w - dw) * 0.5, h * 0.04, dw, dh);
+      const eg = ctx.createRadialGradient(ex, ey, 1, ex, ey, 7);
       eg.addColorStop(0, '#FFFFFF');
       eg.addColorStop(0.45, '#FFC94D');
       eg.addColorStop(1, 'rgba(255, 110, 20, 0)');

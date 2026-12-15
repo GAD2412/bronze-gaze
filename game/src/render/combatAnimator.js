@@ -268,15 +268,13 @@ export function createCombatAnimator(particles, cam, audio = null) {
       const eyePos = getColossusEyeAnchor(state, cam);
       particles.spawnFan(eyePos.x, eyePos.y, Math.PI / 2, 22, '#DFAA58', 0.24, 'shard');
       particles.spawnFan(eyePos.x, eyePos.y, -Math.PI / 2, 16, '#FFF2B2', 0.20, 'spark');
-      const pBase = worldToScreen(board, { x: 4.5, y: 0 });
       const eDur = scaleDur(360);
       activeRings.push({
         at: { x: 4.5, y: 0 },
-        offsetX: (eyePos.x - pBase.x) / Math.max(0.2, cam.scale),
-        offsetY: (eyePos.y - pBase.y) / Math.max(0.2, cam.scale),
+        useEyeAnchor: true,
         color: '#FFE38A',
-        radius: 68,
-        flare: 38,
+        radius: 42,
+        flare: 24,
         flatness: 0.78,
         life: eDur,
         maxLife: eDur,
@@ -287,9 +285,9 @@ export function createCombatAnimator(particles, cam, audio = null) {
       showBanner(ev.amount >= 4 ? `REFLECTED GAZE −${ev.amount}` : `EYE HIT −${ev.amount}`);
       audio?.playHit();
     } else if (step.type === 'shutterBreak') {
-      const p = worldToScreen(board, { x: 4.5, y: 0 });
-      particles.spawnFan(p.x - 42 * cam.scale, p.y - 66 * cam.scale, Math.PI / 2, 26, '#FFE38A', 0.24, 'shard');
-      particles.spawnFan(p.x - 42 * cam.scale, p.y - 66 * cam.scale, 0, 14, '#DFAA58', 0.20, 'debris');
+      const eyePos = getColossusEyeAnchor(state, cam);
+      particles.spawnFan(eyePos.x, eyePos.y, Math.PI / 2, 26, '#FFE38A', 0.24, 'shard');
+      particles.spawnFan(eyePos.x, eyePos.y, 0, 14, '#DFAA58', 0.20, 'debris');
       triggerShake(cam, 7, scaleDur(360));
       hitStopTimer = scaleDur(60);
       showBanner('THE EYE CRACKS');
