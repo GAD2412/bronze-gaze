@@ -59,17 +59,17 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
     const alpha = beam.alpha ?? 1;
     const widthMult = beam.wide ? 1.5 : 1;
 
-    ctx.globalAlpha = alpha * 0.18;
+    ctx.globalAlpha = alpha * 0.16;
     ctx.strokeStyle = '#FFC94D';
     ctx.lineCap = 'round';
-    ctx.lineWidth = 22 * cam.scale * widthMult;
+    ctx.lineWidth = 13 * cam.scale * widthMult;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(x2, y2);
     ctx.stroke();
   }
 
-  // Multi-layered crisp light beams + traveling pulse chevrons
+  // Multi-layered crisp light beams + traveling pulse chevrons (trimmed ~40% for mirror visibility)
   for (const beam of activeBeams || []) {
     const fromT = tileAt(state.board, beam.from.x, beam.from.y);
     const toT = tileAt(state.board, beam.to.x, beam.to.y);
@@ -85,10 +85,10 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
     const widthMult = beam.wide ? 1.55 : 1;
 
     // Outer amber aura
-    ctx.globalAlpha = alpha * 0.28;
+    ctx.globalAlpha = alpha * 0.25;
     ctx.strokeStyle = '#FF9F2E';
     ctx.lineCap = 'round';
-    ctx.lineWidth = 17 * cam.scale * widthMult;
+    ctx.lineWidth = 10 * cam.scale * widthMult;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
@@ -97,7 +97,7 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
     // Inner gold plasma halo
     ctx.globalAlpha = alpha * 0.85;
     ctx.strokeStyle = PALETTE.beamHalo;
-    ctx.lineWidth = 7.5 * cam.scale * widthMult;
+    ctx.lineWidth = 4.5 * cam.scale * widthMult;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
@@ -106,7 +106,7 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
     // Crisp incandescent white core
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = PALETTE.beamCore;
-    ctx.lineWidth = 3.1 * cam.scale * widthMult;
+    ctx.lineWidth = 2.0 * cam.scale * widthMult;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
@@ -118,14 +118,14 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
       if (pulseT <= beam.progress) {
         const px = p1.x + (p2.x - p1.x) * pulseT;
         const py = p1.y + yOff + (p2.y - p1.y) * pulseT;
-        const pg = ctx.createRadialGradient(px, py, 1, px, py, 13 * cam.scale * widthMult);
+        const pg = ctx.createRadialGradient(px, py, 1, px, py, 8 * cam.scale * widthMult);
         pg.addColorStop(0, '#FFFFFF');
         pg.addColorStop(0.45, '#FFE88A');
         pg.addColorStop(1, 'rgba(255, 160, 40, 0)');
         ctx.globalAlpha = alpha;
         ctx.fillStyle = pg;
         ctx.beginPath();
-        ctx.arc(px, py, 13 * cam.scale * widthMult, 0, Math.PI * 2);
+        ctx.arc(px, py, 8 * cam.scale * widthMult, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -134,7 +134,7 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
     ctx.globalAlpha = alpha;
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.arc(x2, y2, 5.5 * cam.scale * widthMult, 0, Math.PI * 2);
+    ctx.arc(x2, y2, 3.6 * cam.scale * widthMult, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -153,29 +153,43 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
       ry = pR.y + (ring.offsetY ?? -22) * cam.scale;
     }
     const prog = 1 - ring.life / Math.max(1, ring.maxLife);
-    const maxRad = ring.radius ?? 36;
-    const rad = (10 + prog * maxRad) * cam.scale;
+    const maxRad = (ring.radius ?? 36) * 0.65;
+    const rad = (7 + prog * maxRad) * cam.scale;
     const al = Math.max(0, 1 - prog);
 
-    ctx.globalAlpha = al * 0.92;
+    ctx.globalAlpha = al * 0.88;
     ctx.strokeStyle = ring.color || '#FFF5B8';
-    ctx.lineWidth = (3.6 - prog * 2.2) * cam.scale;
+    ctx.lineWidth = (2.4 - prog * 1.4) * cam.scale;
     ctx.beginPath();
     ctx.ellipse(rx, ry, rad, rad * (ring.flatness ?? 0.58), 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Inner bright diamond refraction flare
+    // Inner bright diamond refraction flare + crisp center dot at reflection point
     if (prog < 0.72) {
-      const flare = (1 - prog / 0.72) * (ring.flare ?? 24) * cam.scale;
+      const flare = (1 - prog / 0.72) * ((ring.flare ?? 24) * 0.6) * cam.scale;
       ctx.globalAlpha = al;
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 2.5 * cam.scale;
+      ctx.lineWidth = 1.7 * cam.scale;
       ctx.beginPath();
       ctx.moveTo(rx - flare, ry); ctx.lineTo(rx + flare, ry);
       ctx.moveTo(rx, ry - flare); ctx.lineTo(rx, ry + flare);
       ctx.moveTo(rx - flare * 0.6, ry - flare * 0.6); ctx.lineTo(rx + flare * 0.6, ry + flare * 0.6);
       ctx.moveTo(rx + flare * 0.6, ry - flare * 0.6); ctx.lineTo(rx - flare * 0.6, ry + flare * 0.6);
       ctx.stroke();
+    }
+
+    if (!ring.useEyeAnchor) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = Math.max(0.45, al);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = ring.color || '#FFC94D';
+      ctx.lineWidth = 2 * cam.scale;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 4.2 * cam.scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
