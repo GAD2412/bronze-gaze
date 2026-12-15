@@ -554,39 +554,55 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
         ctx.save();
         ctx.globalAlpha = alpha;
 
-        // Base ring
-        const isSelected = uiState.selectedUnitId === u.id;
-        ctx.lineWidth = (isSelected ? 3.2 : 2.2) * cam.scale;
-        ctx.strokeStyle = isSelected
-          ? PALETTE.beamHalo
-          : u.side === 'squad'
-            ? PALETTE.moveOutline
-            : PALETTE.enemyLine;
+        // Soft contact shadow
+        const shGrad = ctx.createRadialGradient(
+          p.x + 2 * cam.scale,
+          p.y + 4 * cam.scale,
+          3 * cam.scale,
+          p.x + 2 * cam.scale,
+          p.y + 4 * cam.scale,
+          28 * cam.scale,
+        );
+        shGrad.addColorStop(0, 'rgba(12, 7, 3, 0.48)');
+        shGrad.addColorStop(0.65, 'rgba(12, 7, 3, 0.22)');
+        shGrad.addColorStop(1, 'rgba(12, 7, 3, 0)');
+        ctx.fillStyle = shGrad;
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y + 3 * cam.scale, 28 * cam.scale, 14 * cam.scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x + 2 * cam.scale, p.y + 4 * cam.scale, 28 * cam.scale, 13 * cam.scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Team-colored base ring (cyan for squad, red for enemies)
+        const isSelected = uiState.selectedUnitId === u.id;
+        const teamColor = u.side === 'squad' ? '#58E4F5' : '#F2503D';
+        ctx.lineWidth = (isSelected ? 3.4 : 2.5) * cam.scale;
+        ctx.strokeStyle = teamColor;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 3 * cam.scale, 30 * cam.scale, 15 * cam.scale, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Contact shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-        ctx.beginPath();
-        ctx.ellipse(p.x + 2 * cam.scale, p.y + 3 * cam.scale, 21 * cam.scale, 10 * cam.scale, 0, 0, Math.PI * 2);
-        ctx.fill();
+        if (isSelected) {
+          ctx.lineWidth = 2.4 * cam.scale;
+          ctx.strokeStyle = PALETTE.beamHalo;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y + 3 * cam.scale, 34 * cam.scale, 17.5 * cam.scale, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
 
         // Bulwark aura
         if (u.bulwark) {
           ctx.strokeStyle = '#63E0F0';
           ctx.lineWidth = 3 * cam.scale;
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y - 32 * cam.scale, 30 * cam.scale, 40 * cam.scale, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.x, p.y - 36 * cam.scale, 34 * cam.scale, 46 * cam.scale, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        // 2-frame idle bob + large crisp sprite (~85-100px tall)
-        const bob = (idleFrame === 1 ? -1.8 : 0) * cam.scale;
+        // 2-frame idle bob + ~1.25x crisp sprite (stays within own tile + tile behind)
+        const bob = (idleFrame === 1 ? -2.0 : 0) * cam.scale;
         const sprite = getUnitSprite(u.kind, u.facing);
-        const sw = 100 * unitScale;
-        const sh = 114 * unitScale;
-        ctx.drawImage(sprite, p.x - sw / 2, p.y - sh + 18 * unitScale - jumpY + bob, sw, sh);
+        const sw = 124 * unitScale;
+        const sh = 140 * unitScale;
+        ctx.drawImage(sprite, p.x - sw / 2, p.y - sh + 21 * unitScale - jumpY + bob, sw, sh);
 
         if (ov?.flash) {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
