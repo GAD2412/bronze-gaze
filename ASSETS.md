@@ -38,12 +38,11 @@ All 10 base unit illustrations were generated via Antigravity `image-generator` 
 
 ## 3. Mission Backdrops (`game/assets/backdrops/m1..m5.webp`, 1600×1000 WebP q80) & Tile Diamonds (`game/assets/tiles/*.webp`, 128×64 WebP)
 
-Nano Banana generation for the M1 backdrop returned `HTTP 429 RESOURCE_EXHAUSTED` (quota resets after ~4h50m). To ship a complete self-contained raster asset layer within the 18:00–20:00 VN timebox without external network requests, the 5 backdrops and 4 isometric diamond tile textures were synthesized locally with Python (`numpy`/`PIL`) multi-octave fBm mineral/wood noise, beveled stonework, sunlit clearing washes, and directional sun shafts, exported as WebP (`paint_env_rasters.py`).
-
-- `backdrops/m1.webp` (`1600×1000`, WebP q80): Desert sandstone courtyard lighting & atmospheric clearing.
-- `backdrops/m2.webp` (`1600×1000`, WebP q80): Morning cliff canyon chasm mist & open ridge.
-- `backdrops/m3.webp` (`1600×1000`, WebP q80): Verdigris copper coil hall shadows & turquoise beams.
-- `backdrops/m4.webp` (`1600×1000`, WebP q80): Sunset causeway purple-amber sky & clearing.
-- `backdrops/m5.webp` (`1600×1000`, WebP q80): Golden dusk sanctuary hearth glow & atmospheric depth.
-- `tiles/sand1.webp`, `sand2.webp`, `sand3.webp` (`128×64`, transparent isometric diamond WebP): Weathered carved sandstone flagstones with bevel edges, ashlar mortar seams, hairline cracks, and solar inlay variants.
-- `tiles/bridge.webp` (`128×64`, transparent isometric diamond WebP): Weathered wooden suspension planks with braided hemp edge ropes and iron bolts.
+- `backdrops/m1.webp` (`1600×1000`, WebP q80, `2026-12-15`): Generated via Antigravity `image-generator` (Nano Banana) (`mission1_the_lens_yard_bg_1797327195788.jpg`) and cover-cropped to `1600×1000` WebP. Prompt: `"hand-painted tactical miniature game art, ancient bronze and sandstone fantasy, magical glass and light, warm desert sunlight from the upper left, thick dark outlines, rich material shading, isometric 3/4 top-down view at 30 degrees, original design, no text, no logo"` + wide environment painting of The Lens Yard with flat empty sandstone clearing in the center and details around outer borders.
+- Remaining backdrops (`m2..m5.webp`, `1600×1000`, WebP q80) & Tile Diamonds (`tiles/sand1.webp`, `sand2.webp`, `sand3.webp`, `bridge.webp`, `128×64`): Nano Banana returned `HTTP 429 RESOURCE_EXHAUSTED` on `m2`; keeping `numpy`/`PIL` fBm atmospheric/stonework renders (`paint_env_rasters.py`) until quota permits replacement:
+  - `backdrops/m2.webp` (`1600×1000`, WebP q80): Morning cliff canyon chasm mist & open ridge.
+  - `backdrops/m3.webp` (`1600×1000`, WebP q80): Verdigris copper coil hall shadows & turquoise beams.
+  - `backdrops/m4.webp` (`1600×1000`, WebP q80): Sunset causeway purple-amber sky & clearing.
+  - `backdrops/m5.webp` (`1600×1000`, WebP q80): Golden dusk sanctuary hearth glow & atmospheric depth.
+  - `tiles/sand1.webp`, `sand2.webp`, `sand3.webp` (`128×64`, transparent isometric diamond WebP): Weathered carved sandstone flagstones with bevel edges, ashlar mortar seams, hairline cracks, and solar inlay variants.
+  - `tiles/bridge.webp` (`128×64`, transparent isometric diamond WebP): Weathered wooden suspension planks with braided hemp edge ropes and iron bolts.
