@@ -1,6 +1,6 @@
 [
-  { "name": "1-boss-reflected-gaze.jpg", "query": "?shot=boss_crack" },
-  { "name": "2-lens-yard-reflected-beam.jpg", "query": "?shot=cover" },
-  { "name": "3-bridge-collapse.jpg", "query": "?shot=bridge_collapse" },
+  { "name": "1-boss-reflected-gaze.jpg", "query": "?shot=boss_phase3&t=1095" },
+  { "name": "2-lens-yard-reflected-beam.jpg", "query": "?shot=cover&t=370" },
+  { "name": "3-bridge-collapse.jpg", "query": "?shot=bridge_collapse&t=640" },
   { "name": "4-campaign-upgrade.jpg", "query": "?shot=campaign" }
 ]

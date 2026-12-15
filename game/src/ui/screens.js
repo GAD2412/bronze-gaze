@@ -6,13 +6,14 @@ import { MISSIONS, MISSION_ORDER } from '../campaign/missionMaps.js';
 import { UPGRADE_PAIRS, getUpgradeInfo } from '../campaign/campaignProgression.js';
 import { SQUAD_DEFS } from '../rules/unitRoster.js';
 import { drawUnitPortrait } from '../render/characterArt.js';
+import { drawMissionVignette } from '../render/campaignArt.js';
 
 const NODE_META = {
   m1: { number: 1, name: 'The Lens Yard', biome: 'Noon Sandstone', objective: 'Destroy all Choir waves' },
   m2: { number: 2, name: 'Hanging Bridges', biome: 'Morning Cliff', objective: 'Defend relays 5 turns' },
   m3: { number: 3, name: 'Coil Gallery', biome: 'Verdigris Hall', objective: 'Destroy 2 Choir Pylons' },
   m4: { number: 4, name: 'Broken Causeway', biome: 'Sunset Plates', objective: 'Defeat Bell Captain (6 turns)' },
-  m5: { number: 5, name: 'The Gaze of Aurex', biome: 'Golden Dusk', objective: 'Boss: Destroy the Eye (M6)' },
+  m5: { number: 5, name: 'The Gaze of Aurex', biome: 'Golden Dusk', objective: 'Destroy the Eye of Aurex' },
 };
 
 export function renderTitleScreen(container, save, handlers) {
@@ -95,12 +96,12 @@ export function renderCampaignScreen(container, save, pendingUpgradeMissionId, h
         </header>
 
         <div class="parchment-map">
+          <div class="map-route-label">EXPEDITION PROGRESS · ${save.completed.length}/5 CLEARED</div>
           <div class="map-nodes" id="campaign-nodes"></div>
         </div>
 
-        <section class="squad-upgrades" id="campaign-squad"></section>
+        <div id="campaign-bottom-slot"></div>
       </div>
-      <div class="modal-backdrop ${pendingUpgradeMissionId ? '' : 'hidden'}" id="upgrade-modal"></div>
     </div>
   `;
 
@@ -119,24 +120,55 @@ export function renderCampaignScreen(container, save, pendingUpgradeMissionId, h
 
     const card = document.createElement('div');
     card.className = `map-node ${isCompleted ? 'is-done' : isUnlocked ? 'is-open' : 'is-locked'}`;
-    card.innerHTML = `
-      <div class="node-num">M${meta.number}</div>
+
+    const artWrap = document.createElement('div');
+    artWrap.className = 'node-art-wrap';
+    const artCvs = document.createElement('canvas');
+    artCvs.width = 216;
+    artCvs.height = 84;
+    artCvs.className = 'node-art';
+    drawMissionVignette(artCvs, mId);
+    artWrap.appendChild(artCvs);
+
+    const badge = document.createElement('span');
+    badge.className = `node-badge ${isCompleted ? 'is-done' : isUnlocked ? 'is-open' : ''}`;
+    badge.textContent = isCompleted ? 'CLEARED' : isUnlocked ? 'NEXT' : 'LOCKED';
+    artWrap.appendChild(badge);
+    card.appendChild(artWrap);
+
+    const body = document.createElement('div');
+    body.className = 'node-body';
+    body.innerHTML = `
+      <div class="node-num">MISSION ${meta.number} · ${meta.biome}</div>
       <div class="node-name">${meta.name}</div>
-      <div class="node-biome">${meta.biome}</div>
       <div class="node-obj">${meta.objective}</div>
-      <div class="node-status">${isCompleted ? 'CLEARED' : isUnlocked ? 'READY' : missionExists ? 'LOCKED' : 'SEALED (M6)'}</div>
     `;
     if (isUnlocked) {
       const playBtn = document.createElement('button');
       playBtn.className = 'btn-gold node-btn';
       playBtn.textContent = isCompleted ? 'Replay' : 'Deploy';
       playBtn.addEventListener('click', () => handlers.onStartMission(mId));
-      card.appendChild(playBtn);
+      body.appendChild(playBtn);
     }
+    card.appendChild(body);
     nodesEl.appendChild(card);
   });
 
-  const squadEl = container.querySelector('#campaign-squad');
+  const bottomSlot = container.querySelector('#campaign-bottom-slot');
+  if (pendingUpgradeMissionId && UPGRADE_PAIRS[pendingUpgradeMissionId]) {
+    const upgDock = document.createElement('div');
+    bottomSlot.appendChild(upgDock);
+    renderUpgradeModal(
+      upgDock,
+      pendingUpgradeMissionId,
+      (upgradeId) => handlers.onChooseUpgrade(pendingUpgradeMissionId, upgradeId),
+    );
+  }
+
+  const squadEl = document.createElement('section');
+  squadEl.className = 'squad-upgrades';
+  bottomSlot.appendChild(squadEl);
+
   for (const kind of ['shieldwright', 'glasswright', 'hooklancer', 'sunseer']) {
     const def = SQUAD_DEFS[kind];
     const heroUpgrades = save.upgrades
@@ -146,8 +178,8 @@ export function renderCampaignScreen(container, save, pendingUpgradeMissionId, h
     const card = document.createElement('div');
     card.className = 'camp-hero-card';
     const cvs = document.createElement('canvas');
-    cvs.width = 48;
-    cvs.height = 48;
+    cvs.width = 56;
+    cvs.height = 56;
     drawUnitPortrait(cvs, kind);
     card.appendChild(cvs);
 
@@ -155,7 +187,7 @@ export function renderCampaignScreen(container, save, pendingUpgradeMissionId, h
     info.className = 'camp-hero-info';
     info.innerHTML = `
       <div class="camp-hero-name">${def.name} · <span>${def.title}</span></div>
-      <div class="camp-hero-upg">${heroUpgrades.length ? heroUpgrades.map((u) => `<span class="upg-badge">${u.name}</span>`).join(' ') : '<span class="upg-none">No forge upgrade yet</span>'}</div>
+      <div class="camp-hero-upg">${heroUpgrades.length ? heroUpgrades.map((u) => `<span class="upg-badge">${u.name}</span>`).join(' ') : '<span class="upg-none">Base kit active</span>'}</div>
     `;
     card.appendChild(info);
     squadEl.appendChild(card);
@@ -163,24 +195,21 @@ export function renderCampaignScreen(container, save, pendingUpgradeMissionId, h
 
   container.querySelector('#btn-camp-reset').addEventListener('click', () => handlers.onResetCampaign());
   container.querySelector('#btn-camp-title').addEventListener('click', () => handlers.onBackToTitle());
-
-  if (pendingUpgradeMissionId && UPGRADE_PAIRS[pendingUpgradeMissionId]) {
-    renderUpgradeModal(
-      container.querySelector('#upgrade-modal'),
-      pendingUpgradeMissionId,
-      (upgradeId) => handlers.onChooseUpgrade(pendingUpgradeMissionId, upgradeId),
-    );
-  }
 }
 
-function renderUpgradeModal(modalEl, missionId, onSelect) {
+function renderUpgradeModal(mountEl, missionId, onSelect) {
   const pair = UPGRADE_PAIRS[missionId];
+  const heroName = pair.options[0]?.hero || 'SQUAD';
   const box = document.createElement('div');
-  box.className = 'modal-box upgrade-modal';
+  box.className = 'upgrade-dock';
   box.innerHTML = `
-    <div class="title-eyebrow">FORGE UPGRADE UNLOCKED</div>
-    <h2 class="modal-title">CHOOSE ONE MODIFICATION</h2>
-    <p class="modal-text">Select one permanent Glasswright modification for the rest of the expedition.</p>
+    <div class="upgrade-dock-head">
+      <div>
+        <div class="title-eyebrow">FORGE MODIFICATION UNLOCKED · MISSION ${pair.afterMission} REWARD</div>
+        <h3 class="upgrade-dock-title">CHOOSE UPGRADE FOR ${heroName.toUpperCase()}</h3>
+      </div>
+      <span class="upgrade-dock-sub">Permanent for rest of campaign</span>
+    </div>
     <div class="upgrade-grid" id="upg-grid"></div>
   `;
 
@@ -189,16 +218,17 @@ function renderUpgradeModal(modalEl, missionId, onSelect) {
     const card = document.createElement('button');
     card.className = 'upgrade-option';
     const cvs = document.createElement('canvas');
-    cvs.width = 56;
-    cvs.height = 56;
+    cvs.width = 84;
+    cvs.height = 84;
     drawUnitPortrait(cvs, opt.heroKind);
     card.appendChild(cvs);
 
     const text = document.createElement('div');
     text.className = 'upg-opt-text';
     text.innerHTML = `
-      <div class="upg-opt-hero">${opt.hero}</div>
+      <div class="upg-opt-hero">${opt.hero} · ${opt.role || ''}</div>
       <div class="upg-opt-name">${opt.name}</div>
+      <div class="upg-opt-diff">${opt.diff || ''}</div>
       <div class="upg-opt-desc">${opt.desc}</div>
     `;
     card.appendChild(text);
@@ -206,8 +236,8 @@ function renderUpgradeModal(modalEl, missionId, onSelect) {
     grid.appendChild(card);
   }
 
-  modalEl.innerHTML = '';
-  modalEl.appendChild(box);
+  mountEl.innerHTML = '';
+  mountEl.appendChild(box);
 }
 
 export function renderVictoryScreen(container, save, stats, handlers) {

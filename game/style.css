@@ -670,16 +670,22 @@ button:disabled {
   font-size: 16px;
 }
 
+.campaign-screen {
+  background: radial-gradient(circle at 50% 25%, rgba(92, 56, 26, 0.25), rgba(20, 12, 7, 0.62));
+  padding: 16px;
+}
+
 .campaign-shell {
-  width: 1120px;
-  max-width: 96vw;
-  background: rgba(43, 29, 20, 0.95);
+  width: 1216px;
+  max-width: 97vw;
+  background: rgba(43, 29, 20, 0.96);
   border: 2px solid #c9a25a;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
 .campaign-header {
@@ -691,7 +697,7 @@ button:disabled {
 .campaign-title {
   margin: 0;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 26px;
+  font-size: 28px;
   letter-spacing: 0.08em;
   color: #ffc94d;
 }
@@ -702,24 +708,32 @@ button:disabled {
 }
 
 .parchment-map {
-  background: linear-gradient(135deg, #ead7b1, #d5b47c);
-  border: 2px solid #8c6230;
-  border-radius: 6px;
-  padding: 24px 18px;
+  background: linear-gradient(135deg, #f2e1bc, #d7b479);
+  border: 2.5px solid #8c6230;
+  border-radius: 8px;
+  padding: 14px 16px 18px;
   color: #2b1d14;
+}
+
+.map-route-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #6b4319;
+  margin-bottom: 10px;
 }
 
 .map-nodes {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .map-connector {
-  flex: 1;
-  height: 4px;
-  min-width: 14px;
+  flex: 0 0 18px;
+  align-self: center;
+  height: 5px;
   background: rgba(92, 60, 28, 0.3);
   border-radius: 2px;
 }
@@ -729,20 +743,20 @@ button:disabled {
 }
 
 .map-node {
-  width: 196px;
-  background: rgba(43, 29, 20, 0.92);
+  flex: 1;
+  min-width: 0;
+  background: rgba(43, 29, 20, 0.96);
   border: 2px solid #9c7448;
-  border-radius: 6px;
-  padding: 12px;
+  border-radius: 8px;
+  overflow: hidden;
   color: #f7ecd6;
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .map-node.is-open {
   border-color: #ffc94d;
-  box-shadow: 0 0 18px rgba(255, 201, 77, 0.28);
+  box-shadow: 0 0 20px rgba(255, 201, 77, 0.35);
 }
 
 .map-node.is-done {
@@ -750,43 +764,76 @@ button:disabled {
 }
 
 .map-node.is-locked {
-  opacity: 0.65;
+  opacity: 0.72;
+}
+
+.node-art-wrap {
+  position: relative;
+  height: 84px;
+  border-bottom: 1.5px solid #8c6230;
+}
+
+.node-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.node-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(24, 15, 9, 0.88);
+  border: 1px solid #9c7448;
+  color: #decbb0;
+}
+
+.node-badge.is-done {
+  border-color: #58d68d;
+  color: #58d68d;
+}
+
+.node-badge.is-open {
+  border-color: #ffc94d;
+  color: #ffc94d;
+}
+
+.node-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
 }
 
 .node-num {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   color: #c9a25a;
 }
 
 .node-name {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   color: #ffc94d;
 }
 
-.node-biome {
-  font-size: 12px;
-  color: #63e0f0;
-}
-
 .node-obj {
-  font-size: 12px;
-  color: #decbb0;
-  min-height: 30px;
-}
-
-.node-status {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: #cdb892;
-  margin-top: 2px;
+  font-size: 13px;
+  color: #e4d4ba;
+  min-height: 34px;
+  line-height: 1.3;
 }
 
 .node-btn {
-  margin-top: 6px;
+  margin-top: auto;
   width: 100%;
 }
 
@@ -799,72 +846,91 @@ button:disabled {
 .camp-hero-card {
   display: flex;
   align-items: center;
-  gap: 10px;
-  background: rgba(28, 18, 12, 0.72);
-  border: 1px solid rgba(201, 162, 90, 0.35);
-  border-radius: 6px;
-  padding: 8px 10px;
+  gap: 12px;
+  background: rgba(28, 18, 12, 0.84);
+  border: 1.5px solid rgba(201, 162, 90, 0.45);
+  border-radius: 8px;
+  padding: 10px 12px;
 }
 
 .camp-hero-card canvas {
-  border: 1.5px solid #c9a25a;
-  border-radius: 4px;
+  border: 2px solid #c9a25a;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .camp-hero-name {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 16px;
   color: #f7ecd6;
 }
 
 .camp-hero-name span {
   font-weight: 400;
-  font-size: 12px;
+  font-size: 13px;
   color: #cdb892;
 }
 
 .camp-hero-upg {
-  margin-top: 4px;
+  margin-top: 5px;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
 }
 
 .upg-badge {
-  background: rgba(79, 163, 154, 0.22);
-  border: 1px solid #4fa39a;
-  color: #a8f5ec;
-  font-size: 11px;
+  background: rgba(79, 163, 154, 0.25);
+  border: 1px solid #5ac4b8;
+  color: #b4fff6;
+  font-size: 12px;
   font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 3px;
+  padding: 2px 8px;
+  border-radius: 4px;
 }
 
 .upg-none {
-  font-size: 12px;
-  color: #8c7a62;
-}
-
-.upgrade-modal {
-  width: 720px;
-  background: linear-gradient(160deg, #f6e7c6, #e1c48f);
-  border: 3px solid #7d4e1e;
-  color: #2b1d14;
-}
-
-.upgrade-modal .title-eyebrow {
-  color: #7d4e1e;
   font-size: 13px;
+  color: #9e8a6e;
 }
 
-.upgrade-modal .modal-title {
-  color: #3d210b;
-  font-size: 28px;
+#campaign-bottom-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.upgrade-modal .modal-text {
-  color: #4a2e16;
-  font-size: 16px;
+.upgrade-dock {
+  background: linear-gradient(155deg, #faeccb, #e3c286);
+  border: 2.5px solid #8a561e;
+  border-radius: 8px;
+  padding: 14px 18px;
+  color: #2b1d14;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.upgrade-dock-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 10px;
+}
+
+.upgrade-dock .title-eyebrow {
+  color: #7d4e1e;
+  margin-bottom: 2px;
+}
+
+.upgrade-dock-title {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 24px;
+  color: #361b07;
+}
+
+.upgrade-dock-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: #5c3614;
 }
 
 .upgrade-grid {
@@ -878,42 +944,56 @@ button:disabled {
   align-items: center;
   gap: 14px;
   text-align: left;
-  background: rgba(54, 34, 18, 0.94);
-  border: 2px solid #b57b2f;
-  padding: 16px;
+  background: linear-gradient(180deg, #3c2413, #29170b);
+  border: 2.5px solid #c9913b;
+  border-radius: 8px;
+  padding: 12px 16px;
   color: #f7ecd6;
 }
 
 .upgrade-option:hover {
-  background: rgba(74, 46, 22, 0.98);
+  background: linear-gradient(180deg, #4f3019, #361e0f);
   border-color: #ffe38a;
 }
 
 .upgrade-option canvas {
-  border: 2px solid #c9a25a;
-  border-radius: 4px;
+  border: 2px solid #e0af54;
+  border-radius: 6px;
   flex-shrink: 0;
 }
 
 .upg-opt-hero {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
   color: #63e0f0;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .upg-opt-name {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 700;
   color: #ffc94d;
-  margin: 2px 0 5px;
+  margin: 2px 0 4px;
+}
+
+.upg-opt-diff {
+  display: inline-block;
+  padding: 2px 8px;
+  margin-bottom: 5px;
+  border-radius: 4px;
+  background: rgba(99, 224, 240, 0.16);
+  border: 1px solid #63e0f0;
+  color: #bdf7ff;
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .upg-opt-desc {
-  font-size: 15px;
+  font-size: 14px;
   color: #f4e6cf;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .victory-screen {

@@ -487,6 +487,7 @@ function renderFrame(dtMs, nowMs) {
         hp: currentScreen === 'victory' ? 0 : 16,
         maxHp: 16,
         showBar: false,
+        withCollar: true,
       },
     );
   }
@@ -505,9 +506,9 @@ function renderFrame(dtMs, nowMs) {
 
     drawBattlefield(ctx, state, cam, anim, ui, nowMs);
     drawTopOverlays(ctx, state, cam, ui);
-    drawActiveBeams(ctx, state, cam, anim.activeBeams, anim.activeArcs, nowMs, anim.activeRings);
+    drawActiveBeams(ctx, state, cam, anim.activeBeams, anim.activeArcs, nowMs, anim.activeRings, anim.strikeArcs);
     particles.draw(ctx);
-    animator.drawPopupsAndBanner(ctx, w, h);
+    animator.drawPopupsAndBanner(ctx, w, h, Boolean(state.boss));
 
     if (hudDirty && hud) {
       hud.update(state, ui);

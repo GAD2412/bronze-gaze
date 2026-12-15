@@ -150,6 +150,34 @@ export function buildShotScene(shotId) {
     };
   }
 
+  if (shotId === 'boss_phase3') {
+    // M5 T1-T5: reaches Phase 3 (Eye HP 8 -> 4 <= 6), Tamsin Set Glass / at (5,2), Ysolde Bulwark (4,2),
+    // Aurex Gaze @ col 5 bounces (5,0)->(5,2)->(4,2)->(5,2)->(5,0) with exposed forehead core + orbiting shards!
+    const crack = buildShotScene('boss_crack');
+    let state = crack.state;
+    const go = (a) => {
+      const r = applyAction(state, a);
+      if (r.ok) state = r.state;
+      return r;
+    };
+    go({ type: 'move', unitId: 'oduya', to: { x: 3, y: 1 } });
+    go({ type: 'move', unitId: 'pell', to: { x: 6, y: 1 } });
+    go({ type: 'ability', unitId: 'pell', ability: 'sunshot', target: { x: 6, y: 0 } });
+    go({ type: 'move', unitId: 'tamsin', to: { x: 3, y: 2 } });
+    go({ type: 'ability', unitId: 'tamsin', ability: 'setGlass', target: { x: 5, y: 2 }, orient: '/' });
+    go({ type: 'ability', unitId: 'ysolde', ability: 'bulwark', target: { x: 4, y: 2 } });
+    const r = go({ type: 'endTurn' });
+    return {
+      screen: 'battle',
+      state,
+      events: r.ok ? r.events : [],
+      selectedUnitId: 'oduya',
+      activeAbilityId: null,
+      hoverTile: null,
+      animatingEnemyPhase: true,
+    };
+  }
+
   if (shotId === 'bridge_collapse' || shotId === 'm2_bridge') {
     const state = createBattle(getMission('m2'));
     const r = applyAction(state, { type: 'ability', unitId: 'pell', ability: 'sunshot', target: { x: 2, y: 6 } });
@@ -216,10 +244,10 @@ export function buildShotScene(shotId) {
     };
   }
 
-  // Default ('hook'): Hook + forecast planning view on M1
+  // Default ('hook'): Hook + forecast planning view on M1 (Oduya unmoved so both cyan move & amber Hook ranges show)
   let r = applyAction(state, { type: 'ability', unitId: 'tamsin', ability: 'turnGlass', target: { x: 1, y: 5 } });
   if (r.ok) state = r.state;
-  r = applyAction(state, { type: 'move', unitId: 'oduya', to: { x: 7, y: 5 } });
+  r = applyAction(state, { type: 'move', unitId: 'ysolde', to: { x: 3, y: 5 } });
   if (r.ok) state = r.state;
 
   return {
@@ -228,7 +256,7 @@ export function buildShotScene(shotId) {
     events: [],
     selectedUnitId: 'oduya',
     activeAbilityId: 'hook',
-    hoverTile: { x: 5, y: 5 },
+    hoverTile: { x: 5, y: 4 },
     animatingEnemyPhase: false,
   };
 }

@@ -257,6 +257,28 @@ export function drawBackdrop(ctx, w, h, paletteId = 'sandstoneNoon', timeMs = 0)
   }
   ctx.restore();
 
+  // Atmospheric directional sunlight rays from upper-left
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const rayColor =
+    paletteId === 'verdigrisHall'
+      ? 'rgba(105, 224, 210, 0.08)'
+      : paletteId === 'sunsetCauseway'
+        ? 'rgba(255, 164, 96, 0.11)'
+        : 'rgba(255, 232, 178, 0.09)';
+  ctx.fillStyle = rayColor;
+  for (let i = 0; i < 4; i++) {
+    const rx = playW * (0.04 + i * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(rx, 0);
+    ctx.lineTo(rx + 68, 0);
+    ctx.lineTo(rx + 250, h);
+    ctx.lineTo(rx + 145, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
   // Foreground dune / floor sweep
   ctx.fillStyle = bio.duneFront;
   ctx.beginPath();
@@ -312,6 +334,7 @@ function drawIsoPrismBlock(
   rightColor,
   trimColor,
   isEdgeCliff = false,
+  isTerrace = false,
 ) {
   ctx.fillStyle = topColor;
   ctx.beginPath();
@@ -321,6 +344,28 @@ function drawIsoPrismBlock(
   ctx.lineTo(cx - halfW, cy);
   ctx.closePath();
   ctx.fill();
+
+  // Directional top bevel: warm highlight along sunward upper-left edge, subtle recess lower-right
+  ctx.strokeStyle = isTerrace ? 'rgba(255, 248, 224, 0.65)' : 'rgba(255, 245, 220, 0.38)';
+  ctx.lineWidth = isTerrace ? 2 : 1.3;
+  ctx.beginPath();
+  ctx.moveTo(cx - halfW + 1, cy);
+  ctx.lineTo(cx, cy - halfH + 1);
+  ctx.lineTo(cx + halfW - 1, cy);
+  ctx.stroke();
+
+  if (isTerrace) {
+    // Carved raised bronze-inlay inner lip on terraces
+    ctx.strokeStyle = 'rgba(180, 108, 48, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - halfH * 0.78);
+    ctx.lineTo(cx + halfW * 0.78, cy);
+    ctx.lineTo(cx, cy + halfH * 0.78);
+    ctx.lineTo(cx - halfW * 0.78, cy);
+    ctx.closePath();
+    ctx.stroke();
+  }
 
   ctx.fillStyle = leftColor;
   ctx.beginPath();
@@ -340,13 +385,13 @@ function drawIsoPrismBlock(
   ctx.closePath();
   ctx.fill();
 
-  // Thick cliff rock strata bands on outer board edges
+  // Thick cliff rock strata & masonry course seams on outer board edges
   if (isEdgeCliff && extrudeH > 18) {
     ctx.save();
-    for (const frac of [0.28, 0.54, 0.78]) {
+    for (const frac of [0.24, 0.50, 0.74]) {
       const dy = extrudeH * frac;
-      ctx.strokeStyle = frac === 0.54 ? 'rgba(28, 16, 8, 0.42)' : 'rgba(255, 224, 170, 0.22)';
-      ctx.lineWidth = frac === 0.54 ? 2.2 : 1.5;
+      ctx.strokeStyle = frac === 0.50 ? 'rgba(24, 13, 6, 0.5)' : 'rgba(255, 226, 174, 0.24)';
+      ctx.lineWidth = frac === 0.50 ? 2.4 : 1.5;
       ctx.beginPath();
       ctx.moveTo(cx - halfW + 1, cy + dy);
       ctx.lineTo(cx, cy + halfH + dy);
@@ -434,14 +479,14 @@ function drawTileDetails(ctx, tile, x, y, pos, scale, paletteId = 'sandstoneNoon
 }
 
 function drawBoardEdgeProps(ctx, board, cam, paletteId, timeMs) {
-  // LAYER 3: Biome props along the board perimeter (outside playable tiles)
+  // LAYER 3: Biome props positioned cleanly outside the board perimeter
   ctx.save();
   const s = cam.scale;
   const edgeSpots = [
-    { x: -0.75, y: 1.5 },
-    { x: board.w - 0.25, y: 2.2 },
-    { x: -0.75, y: board.h - 2.2 },
-    { x: board.w - 0.25, y: board.h - 1.6 },
+    { x: -1.15, y: 1.6 },
+    { x: board.w + 0.15, y: 2.0 },
+    { x: 1.6, y: board.h + 0.2 },
+    { x: board.w - 1.6, y: board.h + 0.2 },
   ];
   for (let i = 0; i < edgeSpots.length; i++) {
     const sp = edgeSpots[i];
@@ -638,11 +683,198 @@ function drawStructure(ctx, struct, cx, cy, scale) {
   ctx.restore();
 }
 
+/**
+ * Grounds the isometric board into an architectural temple plinth / canyon gorge / generator hall
+ * behind and beneath the board diamond so it reads as part of a world rather than floating.
+ */
+function drawBoardEnvironmentBase(ctx, board, cam, paletteId, timeMs) {
+  const s = cam.scale;
+  const halfW = (ISO.tileW / 2) * s;
+  const halfH = (ISO.tileH / 2) * s;
+
+  const pTop = tileToScreen(0, 0, 0, cam);
+  const pRight = tileToScreen(board.w - 1, 0, 0, cam);
+  const pBot = tileToScreen(board.w - 1, board.h - 1, 0, cam);
+  const pLeft = tileToScreen(0, board.h - 1, 0, cam);
+
+  const vTop = { x: pTop.x, y: pTop.y - halfH };
+  const vRight = { x: pRight.x + halfW, y: pRight.y };
+  const vBot = { x: pBot.x, y: pBot.y + halfH };
+  const vLeft = { x: pLeft.x - halfW, y: pLeft.y };
+
+  ctx.save();
+
+  // Deep ambient plinth / ground cast shadow under entire board footprint
+  const dropY = (ISO.baseSlabH + 34) * s;
+  ctx.fillStyle = paletteId === 'morningCliff' ? 'rgba(14, 22, 28, 0.55)' : 'rgba(26, 14, 7, 0.45)';
+  ctx.beginPath();
+  ctx.moveTo(vLeft.x - 16 * s, vLeft.y + dropY * 0.9);
+  ctx.lineTo(vBot.x, vBot.y + dropY + 18 * s);
+  ctx.lineTo(vRight.x + 16 * s, vRight.y + dropY * 0.9);
+  ctx.lineTo(vRight.x + 8 * s, vRight.y + 8 * s);
+  ctx.lineTo(vBot.x, vBot.y + 12 * s);
+  ctx.lineTo(vLeft.x - 8 * s, vLeft.y + 8 * s);
+  ctx.closePath();
+  ctx.fill();
+
+  // Outer stepped stone foundation skirt hugging the front two sides on temple/hall maps
+  if (paletteId !== 'morningCliff') {
+    const stepOut = 18 * s;
+    const stepTop = paletteId === 'verdigrisHall' ? '#415F59' : paletteId === 'sunsetCauseway' ? '#7D4D3B' : '#B58957';
+    const stepL = paletteId === 'verdigrisHall' ? '#2A433F' : paletteId === 'sunsetCauseway' ? '#583226' : '#8A5E35';
+    const stepR = paletteId === 'verdigrisHall' ? '#1A2B28' : paletteId === 'sunsetCauseway' ? '#3B1E16' : '#57371B';
+    const baseDrop = (ISO.baseSlabH + 26) * s;
+    const stepThick = 24 * s;
+
+    // Stepped outer apron ledge
+    ctx.fillStyle = stepTop;
+    ctx.beginPath();
+    ctx.moveTo(vLeft.x - stepOut, vLeft.y + baseDrop * 0.78);
+    ctx.lineTo(vBot.x, vBot.y + baseDrop + stepOut * 0.55);
+    ctx.lineTo(vRight.x + stepOut, vRight.y + baseDrop * 0.78);
+    ctx.lineTo(vRight.x, vRight.y + baseDrop * 0.65);
+    ctx.lineTo(vBot.x, vBot.y + baseDrop * 0.9);
+    ctx.lineTo(vLeft.x, vLeft.y + baseDrop * 0.65);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = stepL;
+    ctx.beginPath();
+    ctx.moveTo(vLeft.x - stepOut, vLeft.y + baseDrop * 0.78);
+    ctx.lineTo(vBot.x, vBot.y + baseDrop + stepOut * 0.55);
+    ctx.lineTo(vBot.x, vBot.y + baseDrop + stepOut * 0.55 + stepThick);
+    ctx.lineTo(vLeft.x - stepOut, vLeft.y + baseDrop * 0.78 + stepThick);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = stepR;
+    ctx.beginPath();
+    ctx.moveTo(vBot.x, vBot.y + baseDrop + stepOut * 0.55);
+    ctx.lineTo(vRight.x + stepOut, vRight.y + baseDrop * 0.78);
+    ctx.lineTo(vRight.x + stepOut, vRight.y + baseDrop * 0.78 + stepThick);
+    ctx.lineTo(vBot.x, vBot.y + baseDrop + stepOut * 0.55 + stepThick);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Back-edge architectural colonnade / retaining parapet along NW & NE borders (behind playable tiles)
+  if (paletteId === 'sandstoneNoon' || paletteId === 'sunsetCauseway') {
+    const wallH = 34 * s;
+    const isSunset = paletteId === 'sunsetCauseway';
+    // NW parapet wall behind x=0
+    ctx.fillStyle = isSunset ? '#7E4A3E' : '#C89962';
+    ctx.strokeStyle = '#3B220F';
+    ctx.lineWidth = 1.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(vLeft.x, vLeft.y);
+    ctx.lineTo(vTop.x, vTop.y);
+    ctx.lineTo(vTop.x, vTop.y - wallH);
+    ctx.lineTo(vLeft.x, vLeft.y - wallH * 0.65);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // NE parapet wall behind y=0
+    ctx.fillStyle = isSunset ? '#5A312A' : '#9B6E3E';
+    ctx.beginPath();
+    ctx.moveTo(vTop.x, vTop.y);
+    ctx.lineTo(vRight.x, vRight.y);
+    ctx.lineTo(vRight.x, vRight.y - wallH * 0.65);
+    ctx.lineTo(vTop.x, vTop.y - wallH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Integrated fluted half-columns & bronze torch brackets along NW & NE parapet
+    for (const frac of [0.22, 0.52, 0.82]) {
+      for (const [ax, ay, bx, by] of [
+        [vLeft.x, vLeft.y, vTop.x, vTop.y],
+        [vTop.x, vTop.y, vRight.x, vRight.y],
+      ]) {
+        const cx = ax + (bx - ax) * frac;
+        const cy = ay + (by - ay) * frac - 18 * s;
+        const colH = (isSunset && frac === 0.52 ? 42 : 66) * s;
+        ctx.fillStyle = isSunset ? '#8B5242' : '#D9AE76';
+        ctx.fillRect(cx - 9 * s, cy - colH, 18 * s, colH);
+        ctx.strokeRect(cx - 9 * s, cy - colH, 18 * s, colH);
+        // Sun glyph medallion
+        ctx.strokeStyle = '#FFE28A';
+        ctx.lineWidth = 1.4 * s;
+        ctx.beginPath();
+        ctx.arc(cx, cy - colH * 0.52, 4.5 * s, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#3B220F';
+      }
+    }
+  } else if (paletteId === 'morningCliff') {
+    // Deep striated canyon cliff wall plunging cleanly downward below the chasm + suspension cables
+    ctx.fillStyle = '#3F525C';
+    ctx.strokeStyle = '#1E2A30';
+    ctx.lineWidth = 1.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(vTop.x, vTop.y);
+    ctx.lineTo(vRight.x, vRight.y);
+    ctx.lineTo(vRight.x + 12 * s, vRight.y + 82 * s);
+    ctx.lineTo(vTop.x - 6 * s, vTop.y + 52 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Iron suspension winch cables anchoring bridge flanks
+    ctx.strokeStyle = '#D4AE74';
+    ctx.lineWidth = 2.2 * s;
+    for (const rowY of [2.0, 3.0]) {
+      const bL = tileToScreen(-0.6, rowY, 0, cam);
+      const bR = tileToScreen(board.w - 0.4, rowY, 0, cam);
+      ctx.beginPath();
+      ctx.moveTo(bL.x - 16 * s, bL.y - 24 * s);
+      ctx.quadraticCurveTo((bL.x + bR.x) * 0.5, (bL.y + bR.y) * 0.5 + 14 * s, bR.x + 16 * s, bR.y - 24 * s);
+      ctx.stroke();
+    }
+  } else if (paletteId === 'verdigrisHall') {
+    // Vaulted verdigris turbine wall & curved copper boiler conduits behind NW/NE edges
+    for (const [ax, ay, bx, by, fill] of [
+      [vLeft.x, vLeft.y, vTop.x, vTop.y, '#284C47'],
+      [vTop.x, vTop.y, vRight.x, vRight.y, '#1D3936'],
+    ]) {
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = '#0F211F';
+      ctx.lineWidth = 1.8 * s;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.lineTo(bx, by - 44 * s);
+      ctx.lineTo(ax, ay - 30 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing cyan power conduit pipe running along retaining wall
+      ctx.strokeStyle = '#D17D42';
+      ctx.lineWidth = 6 * s;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay - 16 * s);
+      ctx.lineTo(bx, by - 24 * s);
+      ctx.stroke();
+
+      const pulse = 0.65 + 0.35 * Math.sin(timeMs * 0.006);
+      ctx.strokeStyle = `rgba(99, 224, 240, ${pulse})`;
+      ctx.lineWidth = 2.2 * s;
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
 export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs) {
   const { board } = state;
   const bio = BIOMES[state.palette] || BIOMES.sandstoneNoon;
   const halfW = (ISO.tileW / 2) * cam.scale;
   const halfH = (ISO.tileH / 2) * cam.scale;
+
+  // Grounding architectural foundation & back colonnade behind board
+  drawBoardEnvironmentBase(ctx, board, cam, state.palette || 'sandstoneNoon', timeMs);
 
   // Pass 1: base tiles
   for (let sum = 0; sum <= board.w + board.h - 2; sum++) {
@@ -650,9 +882,11 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
       const y = sum - x;
       if (y < 0 || y >= board.h) continue;
       const tile = tileAt(board, x, y);
+      const tileOv = animOverrides?.tiles?.get(`${x},${y}`);
+      const renderType = tileOv ? tileOv.type : tile.t;
       const pos = tileToScreen(x, y, tile.h, cam);
 
-      if (tile.t === 'chasm') {
+      if (renderType === 'chasm') {
         // (a) Deep void gradient + inner cliff walls + drifting mist (never flat squares)
         const voidGrad = ctx.createLinearGradient(pos.x, pos.y - halfH, pos.x, pos.y + halfH);
         voidGrad.addColorStop(0, bio.chasmTop);
@@ -712,12 +946,13 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
         continue;
       }
 
-      if (tile.t === 'colossus' || tile.t === 'eye') {
-        drawIsoPrismBlock(ctx, pos.x, pos.y, halfW, halfH, (ISO.terraceH + ISO.baseSlabH) * cam.scale, '#7D5126', '#613B18', '#42250D', '#331A07');
+      if (renderType === 'colossus' || renderType === 'eye') {
+        drawIsoPrismBlock(ctx, pos.x, pos.y, halfW, halfH, (ISO.terraceH + ISO.baseSlabH) * cam.scale, '#7D5126', '#613B18', '#42250D', '#331A07', false, true);
         continue;
       }
 
-      if (tile.t === 'bridge') {
+      if (renderType === 'bridge' || renderType === 'bridgeCollapsing') {
+        const dropFrac = tileOv?.collapseT ?? 0;
         // Deep canyon void beneath rope-plank bridge
         const voidGrad = ctx.createLinearGradient(pos.x, pos.y - halfH, pos.x, pos.y + halfH);
         voidGrad.addColorStop(0, bio.chasmTop);
@@ -731,48 +966,84 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
         ctx.closePath();
         ctx.fill();
 
-        // Timber deck & individual weathered planks
-        ctx.fillStyle = '#A6723E';
-        ctx.strokeStyle = '#3D220E';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(pos.x, pos.y - halfH * 0.86);
-        ctx.lineTo(pos.x + halfW * 0.86, pos.y);
-        ctx.lineTo(pos.x, pos.y + halfH * 0.86);
-        ctx.lineTo(pos.x - halfW * 0.86, pos.y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        if (dropFrac < 0.96) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - dropFrac * 0.85);
+          if (renderType === 'bridgeCollapsing') {
+            // Left & right halves split apart and tilt into chasm
+            for (const side of [-1, 1]) {
+              ctx.save();
+              ctx.translate(pos.x + side * dropFrac * 10 * cam.scale, pos.y + dropFrac * 26 * cam.scale);
+              ctx.rotate(side * dropFrac * 0.42);
+              ctx.fillStyle = side < 0 ? '#A6723E' : '#85572D';
+              ctx.strokeStyle = '#3D220E';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(0, -halfH * 0.8);
+              ctx.lineTo(side * halfW * 0.82, 0);
+              ctx.lineTo(0, halfH * 0.8);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              ctx.restore();
+            }
+          } else {
+            // Intact weathered rope-plank bridge
+            ctx.fillStyle = '#A6723E';
+            ctx.strokeStyle = '#3D220E';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y - halfH * 0.86);
+            ctx.lineTo(pos.x + halfW * 0.86, pos.y);
+            ctx.lineTo(pos.x, pos.y + halfH * 0.86);
+            ctx.lineTo(pos.x - halfW * 0.86, pos.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
 
-        // Plank slats & braided rope rails
-        ctx.strokeStyle = '#4A2B12';
-        ctx.lineWidth = 1.3;
-        for (let k = -2; k <= 2; k++) {
-          const frac = k * 0.24;
-          ctx.beginPath();
-          ctx.moveTo(pos.x + halfW * (frac - 0.38), pos.y + halfH * (-frac - 0.38));
-          ctx.lineTo(pos.x + halfW * (frac + 0.38), pos.y + halfH * (-frac + 0.38));
-          ctx.stroke();
+            // Glowing fracture lines if marked cracked prior to beam collapse
+            if (tileOv?.cracked) {
+              ctx.strokeStyle = '#FFE38A';
+              ctx.lineWidth = 2.2 * cam.scale;
+              ctx.beginPath();
+              ctx.moveTo(pos.x - halfW * 0.3, pos.y - halfH * 0.25);
+              ctx.lineTo(pos.x + 2 * cam.scale, pos.y);
+              ctx.lineTo(pos.x + halfW * 0.28, pos.y + halfH * 0.3);
+              ctx.stroke();
+            }
+
+            // Plank slats & braided rope rails
+            ctx.strokeStyle = '#4A2B12';
+            ctx.lineWidth = 1.3;
+            for (let k = -2; k <= 2; k++) {
+              const frac = k * 0.24;
+              ctx.beginPath();
+              ctx.moveTo(pos.x + halfW * (frac - 0.38), pos.y + halfH * (-frac - 0.38));
+              ctx.lineTo(pos.x + halfW * (frac + 0.38), pos.y + halfH * (-frac + 0.38));
+              ctx.stroke();
+            }
+            ctx.strokeStyle = '#D9B67A';
+            ctx.lineWidth = 2.0 * cam.scale;
+            ctx.beginPath();
+            ctx.moveTo(pos.x - halfW * 0.84, pos.y - 2 * cam.scale);
+            ctx.lineTo(pos.x, pos.y - halfH * 0.84 - 2 * cam.scale);
+            ctx.moveTo(pos.x + halfW * 0.84, pos.y - 2 * cam.scale);
+            ctx.lineTo(pos.x, pos.y + halfH * 0.84 - 2 * cam.scale);
+            ctx.stroke();
+          }
+          ctx.restore();
         }
-        ctx.strokeStyle = '#D9B67A';
-        ctx.lineWidth = 2.0 * cam.scale;
-        ctx.beginPath();
-        ctx.moveTo(pos.x - halfW * 0.84, pos.y - 2 * cam.scale);
-        ctx.lineTo(pos.x, pos.y - halfH * 0.84 - 2 * cam.scale);
-        ctx.moveTo(pos.x + halfW * 0.84, pos.y - 2 * cam.scale);
-        ctx.lineTo(pos.x, pos.y + halfH * 0.84 - 2 * cam.scale);
-        ctx.stroke();
         continue;
       }
 
-      const isTerrace = tile.t === 'terrace';
+      const isTerrace = renderType === 'terrace';
       const isOuterEdge = x === board.w - 1 || y === board.h - 1;
       const extrude =
         (isTerrace ? ISO.terraceH + ISO.baseSlabH : ISO.baseSlabH) * cam.scale +
         (isOuterEdge ? 26 * cam.scale : 0);
-      const top = isTerrace ? bio.terraceTop : tile.t === 'rubble' ? '#CE9F66' : bio.sandTop;
+      const top = isTerrace ? bio.terraceTop : renderType === 'rubble' ? '#CE9F66' : bio.sandTop;
       const trim = isTerrace ? PALETTE.terracotta : 'rgba(72, 44, 20, 0.36)';
-      drawIsoPrismBlock(ctx, pos.x, pos.y, halfW, halfH, extrude, top, bio.sandLeft, bio.sandRight, trim, isOuterEdge);
+      drawIsoPrismBlock(ctx, pos.x, pos.y, halfW, halfH, extrude, top, bio.sandLeft, bio.sandRight, trim, isOuterEdge, isTerrace);
       drawTileDetails(ctx, tile, x, y, pos, cam.scale, state.palette);
     }
   }
@@ -893,18 +1164,27 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
           ctx.stroke();
         }
 
-        // 2-frame idle bob + ~1.25x crisp sprite (stays within own tile + tile behind)
         const bob = (idleFrame === 1 ? -2.0 : 0) * cam.scale;
+        const rot = ov?.rot ?? 0;
+        const offX = (ov?.offsetX ?? 0) * cam.scale;
+        const offY = (ov?.offsetY ?? 0) * cam.scale;
         const sprite = getUnitSprite(u.kind, u.facing);
-        const sw = 124 * unitScale;
-        const sh = 140 * unitScale;
-        ctx.drawImage(sprite, p.x - sw / 2, p.y - sh + 21 * unitScale - jumpY + bob, sw, sh);
+        const sw = 126 * unitScale;
+        const sh = 142 * unitScale;
+        ctx.save();
+        ctx.translate(p.x + offX, p.y - jumpY + bob + offY);
+        if (rot !== 0) ctx.rotate(rot);
+        ctx.drawImage(sprite, -sw / 2, -sh + 21 * unitScale, sw, sh);
+        ctx.restore();
 
         if (ov?.flash) {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'rgba(255, 240, 180, 0.78)';
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y - 34 * cam.scale, 24 * cam.scale, 34 * cam.scale, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.x + offX, p.y - 36 * cam.scale, 26 * cam.scale, 38 * cam.scale, 0, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
         }
 
         // Crisp HP bar above sprite

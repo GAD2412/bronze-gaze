@@ -1,6 +1,6 @@
 /**
  * Event-driven animation queue: consumes rule events sequentially into visual playback
- * (hops, pushes, beams, reflections, coil chains, damage popups, banners).
+ * (hops, lunges, pushes, bridge fractures & falls, beams, mirror flares, coil lightning, banners).
  */
 
 import { PALETTE, TIMINGS } from '../config.js';
@@ -19,7 +19,10 @@ export function createCombatAnimator(particles, cam, audio = null) {
   const activeBeams = [];
   const activeArcs = [];
   const activeRings = [];
+  const strikeArcs = [];
   const mirrorEffects = new Map();
+  const tileOverrides = new Map();
+  const pendingFallUnits = new Map();
   const unitOverrides = new Map();
 
   function setFastMode(v) {
@@ -68,18 +71,28 @@ export function createCombatAnimator(particles, cam, audio = null) {
     let bossDefeated = false;
     let prevCoilAt = null;
 
+    // Hold colliding/falling units & collapsing bridges visually in pre-resolution state
+    // until their authoritative collapse/fall steps play.
+    for (const ev of events || []) {
+      if (ev.e === 'bridgeCollapse') {
+        tileOverrides.set(`${ev.at.x},${ev.at.y}`, { type: 'bridge', cracked: false, collapseT: 0 });
+      } else if (ev.e === 'fall') {
+        pendingFallUnits.set(ev.unitId, { x: ev.at.x, y: ev.at.y });
+      }
+    }
+
     for (const ev of events || []) {
       if (ev.e === 'move') {
         const steps = Math.max(1, (ev.path?.length ?? 2) - 1);
         queue.push({ type: 'move', ev, board, elapsed: 0, duration: scaleDur(steps * TIMINGS.movePerTile) });
       } else if (ev.e === 'push') {
-        queue.push({ type: 'push', ev, board, elapsed: 0, duration: scaleDur(100) });
+        queue.push({ type: 'push', ev, board, elapsed: 0, duration: scaleDur(110) });
       } else if (ev.e === 'swap') {
         queue.push({ type: 'swap', ev, board, elapsed: 0, duration: scaleDur(160) });
       } else if (ev.e === 'beamSegment') {
         queue.push({ type: 'beamSegment', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.beamPerSeg) });
       } else if (ev.e === 'beamBlocked') {
-        queue.push({ type: 'beamBlocked', ev, board, elapsed: 0, duration: scaleDur(90) });
+        queue.push({ type: 'beamBlocked', ev, board, elapsed: 0, duration: scaleDur(85) });
       } else if (ev.e === 'reflect') {
         reflectCount += 1;
         queue.push({ type: 'reflect', ev, board, elapsed: 0, duration: scaleDur(55) });
@@ -96,12 +109,12 @@ export function createCombatAnimator(particles, cam, audio = null) {
         queue.push({ type: 'fall', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.fall) });
       } else if (ev.e === 'hit' || ev.e === 'collide') {
         if (ev.e === 'hit' && ev.amount > 0) hitCount += 1;
-        queue.push({ type: 'hit', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.hitFlash) });
+        queue.push({ type: 'hit', ev, lastCoilAt: prevCoilAt, board, elapsed: 0, duration: scaleDur(TIMINGS.hitFlash) });
       } else if (ev.e === 'death') {
         queue.push({ type: 'death', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.death) });
       } else if (ev.e === 'eyeHit') {
         eyeHitAmount += ev.amount;
-        queue.push({ type: 'eyeHit', ev, board, elapsed: 0, duration: scaleDur(160) });
+        queue.push({ type: 'eyeHit', ev, board, elapsed: 0, duration: scaleDur(170) });
       } else if (ev.e === 'phase' && ev.shutterBreak) {
         shutterBroke = true;
         queue.push({ type: 'shutterBreak', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.shutterBreak) });
@@ -128,129 +141,170 @@ export function createCombatAnimator(particles, cam, audio = null) {
     } else if (ev.e === 'beamSegment') {
       if (ev.sourceId === 'eye') audio?.playGazeCharge();
       else audio?.playBeam();
+
+      // Any bridge along the beam path gets pre-fractured glow lines as beam sweeps
+      for (const [k, ov] of tileOverrides.entries()) {
+        const [tx, ty] = k.split(',').map(Number);
+        const minX = Math.min(ev.from.x, ev.to.x);
+        const maxX = Math.max(ev.from.x, ev.to.x);
+        const minY = Math.min(ev.from.y, ev.to.y);
+        const maxY = Math.max(ev.from.y, ev.to.y);
+        if (tx >= minX && tx <= maxX && ty >= minY && ty <= maxY && ov.type === 'bridge') {
+          ov.cracked = true;
+        }
+      }
     } else if (ev.e === 'beamBlocked') {
       const p = worldToScreen(board, ev.at);
-      spawnTag(p.x, p.y - 38 * cam.scale, ev.reason || 'BLOCKED', '#FFE38A');
+      spawnTag(p.x, p.y - 36 * cam.scale, ev.reason || 'BLOCKED', '#FFE38A');
       particles.spawnFan(p.x, p.y - 18 * cam.scale, -Math.PI / 2, 8, '#D8B480', 0.1, 'spark');
     } else if (ev.e === 'reflect') {
       const p = worldToScreen(board, ev.at);
-      particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 12, '#FFF5B8', 0.17, 'spark');
-      const rDur = scaleDur(260);
-      activeRings.push({ at: ev.at, color: '#FFF5B8', life: rDur, maxLife: rDur });
-      const mDur = scaleDur(220);
+      particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 14, '#FFF5B8', 0.18, 'spark');
+      const rDur = scaleDur(280);
+      activeRings.push({ at: ev.at, color: '#FFF5B8', radius: 34, flare: 24, life: rDur, maxLife: rDur });
+      const mDur = scaleDur(240);
       mirrorEffects.set(`${ev.at.x},${ev.at.y}`, { life: mDur, maxLife: mDur });
       audio?.playMirrorPing();
     } else if (ev.e === 'split') {
       const p = worldToScreen(board, ev.at);
-      particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 14, '#A8F5FF', 0.18, 'shard');
-      const rDur = scaleDur(260);
-      activeRings.push({ at: ev.at, color: '#A8F5FF', life: rDur, maxLife: rDur });
+      particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 16, '#A8F5FF', 0.19, 'shard');
+      const rDur = scaleDur(280);
+      activeRings.push({ at: ev.at, color: '#A8F5FF', radius: 36, flare: 26, life: rDur, maxLife: rDur });
       audio?.playMirrorPing();
     } else if (ev.e === 'coilDischarge') {
       const p = worldToScreen(board, ev.at);
-      particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 14, '#94F7FF', 0.17, 'spark');
-      activeArcs.push({ at: ev.at, prev: step.prevCoilAt || null, alpha: 1, life: scaleDur(640), maxLife: scaleDur(640) });
+      particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 16, '#94F7FF', 0.18, 'spark');
+      activeArcs.push({ at: ev.at, prev: step.prevCoilAt || null, alpha: 1, life: scaleDur(680), maxLife: scaleDur(680) });
       triggerShake(cam, 4, scaleDur(160));
       audio?.playCoilZap();
-    } else if (step.type === 'shutterBreak') {
-      const p = worldToScreen(board, { x: 4.5, y: 0 });
-      particles.spawnFan(p.x, p.y - 26 * cam.scale, Math.PI / 2, 22, '#FFE38A', 0.22, 'shard');
-      triggerShake(cam, 7, 360);
-      hitStopTimer = scaleDur(60);
-      showBanner('THE EYE CRACKS');
-      audio?.playGazeCharge();
-    } else if (step.type === 'bossDefeat') {
-      triggerShake(cam, 8, 450);
-      audio?.playVictory();
-      for (let y = 0; y < board.h; y++) {
-        for (let x = 0; x < board.w; x++) {
-          if (tileAt(board, x, y).t === 'mirror') {
-            const mp = worldToScreen(board, { x, y });
-            particles.spawnFan(mp.x, mp.y - 20 * cam.scale, -Math.PI / 2, 10, '#FFF6C8', 0.18, 'spark');
-          }
-        }
-      }
     } else if (ev.e === 'bridgeCollapse') {
       const p = worldToScreen(board, ev.at);
-      // Tumbling planks falling into the void + dust puff
-      for (let k = 0; k < 8; k++) {
-        const spread = (k - 3.5) * 6 * cam.scale;
+      const key = `${ev.at.x},${ev.at.y}`;
+      tileOverrides.set(key, { type: 'bridgeCollapsing', cracked: true, collapseT: 0 });
+      for (let k = 0; k < 10; k++) {
+        const spread = (k - 4.5) * 5.5 * cam.scale;
         particles.spawn({
           x: p.x + spread,
           y: p.y + ((k % 3) - 1) * 4 * cam.scale,
-          vx: (k - 3.5) * 0.015,
-          vy: 0.04 + (k % 3) * 0.025,
-          life: scaleDur(560 + (k % 3) * 110),
-          size: 4.5 * cam.scale,
+          vx: (k - 4.5) * 0.016,
+          vy: 0.045 + (k % 3) * 0.025,
+          life: scaleDur(620 + (k % 3) * 110),
+          size: 4.8 * cam.scale,
           color: k % 2 === 0 ? '#A6723E' : '#7C4F26',
           kind: 'plank',
           rot: k * 0.5,
-          vrot: (k % 2 === 0 ? 1 : -1) * 0.014,
+          vrot: (k % 2 === 0 ? 1 : -1) * 0.015,
         });
       }
-      for (let k = 0; k < 7; k++) {
-        const ang = (k / 7) * Math.PI * 2;
+      for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2;
         particles.spawn({
-          x: p.x + Math.cos(ang) * 10 * cam.scale,
+          x: p.x + Math.cos(ang) * 11 * cam.scale,
           y: p.y + Math.sin(ang) * 5 * cam.scale,
-          vx: Math.cos(ang) * 0.04,
-          vy: Math.sin(ang) * 0.02 - 0.015,
-          life: scaleDur(460),
-          size: 7 * cam.scale,
-          color: '#D8C2A2',
+          vx: Math.cos(ang) * 0.045,
+          vy: Math.sin(ang) * 0.02 - 0.018,
+          life: scaleDur(500),
+          size: 7.5 * cam.scale,
+          color: '#DDD0BA',
           kind: 'dust',
         });
       }
-      triggerShake(cam, 4, scaleDur(200));
+      triggerShake(cam, 4.5, scaleDur(210));
       audio?.playBridgeCrumble();
     } else if (ev.e === 'hit') {
       const target =
         state.units.find((u) => u.id === ev.targetId) ||
         state.structures.find((s) => s.id === ev.targetId);
       if (target) {
+        if (ev.source === 'coil' && step.lastCoilAt) {
+          const arcDur = scaleDur(360);
+          strikeArcs.push({ from: step.lastCoilAt, to: { x: target.x, y: target.y }, life: arcDur, maxLife: arcDur });
+        }
         const p = worldToScreen(board, target);
         const reasons = ev.reasons || [];
         const immuneMsg = reasons.find((r) => r.startsWith('Immune'));
         const armorMsg = reasons.find((r) => r.startsWith('Bell armor'));
         if (immuneMsg) {
-          spawnTag(p.x, p.y - 58 * cam.scale, 'IMMUNE: BEAM ONLY', '#FF9B6A');
+          spawnTag(p.x, p.y - 54 * cam.scale, 'IMMUNE: BEAM ONLY', '#FF9B6A');
         } else if (armorMsg) {
-          spawnTag(p.x, p.y - 76 * cam.scale, 'ARMOR −1', '#FFD27A');
+          spawnTag(p.x, p.y - 72 * cam.scale, 'ARMOR −1', '#FFD27A');
         }
         if (ev.amount > 0) {
-          spawnPopup(p.x, p.y - 54 * cam.scale, `−${ev.amount}`, '#FFFFFF');
-          particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 10, PALETTE.beamHalo, 0.15, 'spark');
+          const col = ev.source === 'coil' ? '#9CF8FF' : '#FFFFFF';
+          spawnPopup(p.x, p.y - 54 * cam.scale, `−${ev.amount}`, col);
+          particles.spawnFan(
+            p.x,
+            p.y - 24 * cam.scale,
+            -Math.PI / 2,
+            11,
+            ev.source === 'coil' ? '#7CEEFF' : PALETTE.beamHalo,
+            0.16,
+            'spark',
+          );
           particles.spawnFan(p.x, p.y - 24 * cam.scale, Math.PI / 2, 6, '#FFFFFF', 0.12, 'spark');
-          triggerShake(cam, 3.2, scaleDur(120));
+          triggerShake(cam, 3.4, scaleDur(130));
           hitStopTimer = scaleDur(60);
           audio?.playHit();
         }
       }
     } else if (ev.e === 'eyeHit') {
       const p = worldToScreen(board, { x: 4.5, y: 0 });
-      particles.spawnFan(p.x - 42 * cam.scale, p.y - 68 * cam.scale, Math.PI / 2, 18, '#DFAA58', 0.22, 'shard');
-      particles.spawnFan(p.x - 42 * cam.scale, p.y - 68 * cam.scale, -Math.PI / 2, 14, '#FFF2B2', 0.18, 'spark');
+      const eyeX = p.x - 42 * cam.scale;
+      const eyeY = p.y - 68 * cam.scale;
+      particles.spawnFan(eyeX, eyeY, Math.PI / 2, 22, '#DFAA58', 0.24, 'shard');
+      particles.spawnFan(eyeX, eyeY, -Math.PI / 2, 16, '#FFF2B2', 0.20, 'spark');
+      const eDur = scaleDur(360);
+      activeRings.push({
+        at: { x: 4.5, y: 0 },
+        offsetX: -42,
+        offsetY: -68,
+        color: '#FFE38A',
+        radius: 68,
+        flare: 38,
+        flatness: 0.78,
+        life: eDur,
+        maxLife: eDur,
+      });
       eyeFlash = 1.0;
-      triggerShake(cam, 6, 300);
+      triggerShake(cam, 6.5, scaleDur(320));
       hitStopTimer = scaleDur(60);
       showBanner(ev.amount >= 4 ? `REFLECTED GAZE −${ev.amount}` : `EYE HIT −${ev.amount}`);
       audio?.playHit();
+    } else if (step.type === 'shutterBreak') {
+      const p = worldToScreen(board, { x: 4.5, y: 0 });
+      particles.spawnFan(p.x - 42 * cam.scale, p.y - 66 * cam.scale, Math.PI / 2, 26, '#FFE38A', 0.24, 'shard');
+      particles.spawnFan(p.x - 42 * cam.scale, p.y - 66 * cam.scale, 0, 14, '#DFAA58', 0.20, 'debris');
+      triggerShake(cam, 7, scaleDur(360));
+      hitStopTimer = scaleDur(60);
+      showBanner('THE EYE CRACKS');
+      audio?.playGazeCharge();
+    } else if (step.type === 'bossDefeat') {
+      triggerShake(cam, 8, scaleDur(450));
+      audio?.playVictory();
+      for (let y = 0; y < board.h; y++) {
+        for (let x = 0; x < board.w; x++) {
+          if (tileAt(board, x, y).t === 'mirror') {
+            const mp = worldToScreen(board, { x, y });
+            particles.spawnFan(mp.x, mp.y - 20 * cam.scale, -Math.PI / 2, 12, '#FFF6C8', 0.19, 'spark');
+          }
+        }
+      }
     } else if (ev.e === 'death') {
+      pendingFallUnits.delete(ev.unitId);
       const u = state.units.find((x) => x.id === ev.unitId);
       if (u) {
         const p = worldToScreen(board, u);
         if (u.side === 'choir') {
-          particles.spawnFan(p.x, p.y - 22 * cam.scale, -Math.PI / 2, 14, '#D99B3C', 0.15, 'debris');
-          particles.spawnFan(p.x, p.y - 16 * cam.scale, -Math.PI / 2, 8, '#FFE08A', 0.12, 'spark');
+          particles.spawnFan(p.x, p.y - 22 * cam.scale, -Math.PI / 2, 16, '#D99B3C', 0.16, 'debris');
+          particles.spawnFan(p.x, p.y - 16 * cam.scale, -Math.PI / 2, 10, '#FFE08A', 0.13, 'spark');
         } else {
-          particles.spawnFan(p.x, p.y - 22 * cam.scale, -Math.PI / 2, 16, '#B8F0FF', 0.16, 'shard');
+          particles.spawnFan(p.x, p.y - 22 * cam.scale, -Math.PI / 2, 18, '#B8F0FF', 0.17, 'shard');
         }
       }
     }
   }
 
   function update(dtMs, state) {
-    // Update popups, tags, beams, arcs, banner
     for (let i = popups.length - 1; i >= 0; i--) {
       const pop = popups[i];
       pop.life -= dtMs;
@@ -277,7 +331,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
     for (let i = activeArcs.length - 1; i >= 0; i--) {
       const a = activeArcs[i];
       a.life -= dtMs;
-      a.alpha = Math.max(0, a.life / (a.maxLife || 640));
+      a.alpha = Math.max(0, a.life / (a.maxLife || 680));
       if (a.life <= 0) activeArcs.splice(i, 1);
     }
 
@@ -285,6 +339,12 @@ export function createCombatAnimator(particles, cam, audio = null) {
       const r = activeRings[i];
       r.life -= dtMs;
       if (r.life <= 0) activeRings.splice(i, 1);
+    }
+
+    for (let i = strikeArcs.length - 1; i >= 0; i--) {
+      const sa = strikeArcs[i];
+      sa.life -= dtMs;
+      if (sa.life <= 0) strikeArcs.splice(i, 1);
     }
 
     for (const [k, fx] of mirrorEffects.entries()) {
@@ -305,9 +365,11 @@ export function createCombatAnimator(particles, cam, audio = null) {
       hitStopTimer = Math.max(0, hitStopTimer - dtMs);
       return {
         units: unitOverrides,
+        tiles: tileOverrides,
         activeBeams,
         activeArcs,
         activeRings,
+        strikeArcs,
         mirrorEffects,
         popups,
         banner,
@@ -316,6 +378,9 @@ export function createCombatAnimator(particles, cam, audio = null) {
     }
 
     unitOverrides.clear();
+    for (const [uid, pos] of pendingFallUnits.entries()) {
+      unitOverrides.set(uid, { showDead: true, x: pos.x, y: pos.y, scale: 1, alpha: 1, jumpY: 0, rot: 0 });
+    }
 
     if (!current && queue.length > 0) {
       current = queue.shift();
@@ -336,23 +401,25 @@ export function createCombatAnimator(particles, cam, audio = null) {
         unitOverrides.set(ev.unitId, {
           x: a.x + (b.x - a.x) * subT,
           y: a.y + (b.y - a.y) * subT,
-          jumpY: Math.sin(subT * Math.PI) * 6,
+          jumpY: Math.sin(subT * Math.PI) * 7,
+          rot: (b.x - a.x) * 0.04,
         });
       } else if (type === 'push') {
         unitOverrides.set(ev.unitId, {
           x: ev.from.x + (ev.to.x - ev.from.x) * t,
           y: ev.from.y + (ev.to.y - ev.from.y) * t,
+          rot: Math.sin(t * Math.PI) * 0.14,
         });
       } else if (type === 'swap') {
         unitOverrides.set(ev.unitId, {
           x: ev.from.x + (ev.to.x - ev.from.x) * t,
           y: ev.from.y + (ev.to.y - ev.from.y) * t,
-          jumpY: Math.sin(t * Math.PI) * 12,
+          jumpY: Math.sin(t * Math.PI) * 14,
         });
         unitOverrides.set(ev.targetId, {
           x: ev.to.x + (ev.from.x - ev.to.x) * t,
           y: ev.to.y + (ev.from.y - ev.to.y) * t,
-          jumpY: Math.sin(t * Math.PI) * 12,
+          jumpY: Math.sin(t * Math.PI) * 14,
         });
       } else if (type === 'beamSegment') {
         let entry = current.beamRef;
@@ -369,17 +436,25 @@ export function createCombatAnimator(particles, cam, audio = null) {
           activeBeams.push(entry);
         }
         entry.progress = t;
+      } else if (type === 'bridgeCollapse') {
+        const key = `${ev.at.x},${ev.at.y}`;
+        tileOverrides.set(key, { type: 'bridgeCollapsing', cracked: true, collapseT: t });
+        if (t >= 1) tileOverrides.delete(key);
       } else if (type === 'hit' && ev.e === 'hit') {
-        unitOverrides.set(ev.targetId, { flash: t < 0.7 });
+        const stag = Math.sin(t * Math.PI) * (ev.amount > 0 ? 5 : 2);
+        unitOverrides.set(ev.targetId, { flash: t < 0.7, offsetX: stag, rot: 0.08 * Math.sin(t * Math.PI) });
       } else if (type === 'fall') {
+        pendingFallUnits.set(ev.unitId, ev.at);
         unitOverrides.set(ev.unitId, {
           showDead: true,
           x: ev.at.x,
           y: ev.at.y,
-          scale: 1 - t * 0.65,
-          alpha: 1 - t,
-          jumpY: -t * 22,
+          scale: Math.max(0.28, 1 - t * 0.72),
+          alpha: Math.max(0, 1 - t * 0.92),
+          jumpY: -t * 34,
+          rot: t * 0.85,
         });
+        if (t >= 1) pendingFallUnits.delete(ev.unitId);
       }
 
       if (t >= 1) {
@@ -389,9 +464,11 @@ export function createCombatAnimator(particles, cam, audio = null) {
 
     return {
       units: unitOverrides,
+      tiles: tileOverrides,
       activeBeams,
       activeArcs,
       activeRings,
+      strikeArcs,
       mirrorEffects,
       popups,
       banner,
@@ -399,7 +476,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
     };
   }
 
-  function drawPopupsAndBanner(ctx, viewW, viewH) {
+  function drawPopupsAndBanner(ctx, viewW, viewH, isBoss = false) {
     ctx.save();
     ctx.font = '800 26px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
@@ -412,7 +489,6 @@ export function createCombatAnimator(particles, cam, audio = null) {
       ctx.fillText(pop.text, pop.x, pop.y);
     }
 
-    // Small miss / blocked / armor explanation tags on board
     ctx.font = '800 12px system-ui, -apple-system, sans-serif';
     for (const tg of tags) {
       ctx.globalAlpha = Math.min(1, tg.life / 260);
@@ -429,23 +505,26 @@ export function createCombatAnimator(particles, cam, audio = null) {
       ctx.fillText(tg.text, tg.x, tg.y + 0.5);
     }
 
+    // Place sleek heraldic banner outside Aurex's head/eye area on boss scenes
     if (banner) {
       ctx.globalAlpha = Math.min(1, banner.life / 280);
-      const bx = (viewW - 320) / 2;
-      const by = Math.round(viewH * 0.22);
-      ctx.font = "700 32px Georgia, 'Times New Roman', serif";
-      const tw = ctx.measureText(banner.text).width + 48;
-      ctx.fillStyle = 'rgba(43, 29, 20, 0.88)';
+      ctx.font = isBoss
+        ? "700 22px Georgia, 'Times New Roman', serif"
+        : "700 26px Georgia, 'Times New Roman', serif";
+      const tw = ctx.measureText(banner.text).width + 40;
+      const bx = isBoss ? Math.max(24 + tw / 2, 185) : (viewW - 320) / 2;
+      const by = isBoss ? 92 : 90;
+      ctx.fillStyle = 'rgba(34, 21, 13, 0.90)';
       ctx.strokeStyle = PALETTE.uiBorder;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(bx - tw / 2, by - 28, tw, 50, 6);
+      ctx.roundRect(bx - tw / 2, by - 21, tw, 40, 6);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = PALETTE.beamHalo;
       ctx.textBaseline = 'middle';
-      ctx.fillText(banner.text, bx, by - 2);
+      ctx.fillText(banner.text, bx, by);
     }
     ctx.restore();
   }
