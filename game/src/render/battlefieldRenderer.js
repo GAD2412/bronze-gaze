@@ -492,7 +492,7 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
 
   // Pass 2.5: Colossus face at top of boss map
   if (state.boss) {
-    drawColossusFace(ctx, state, cam, timeMs);
+    drawColossusFace(ctx, state, cam, timeMs, animOverrides);
   }
 
   // Pass 3: Depth-sorted props, structures, hands, and 80-100px hero units

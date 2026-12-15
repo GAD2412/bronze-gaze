@@ -13,6 +13,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
   let fastMode = false;
   let banner = null;
   let hitStopTimer = 0;
+  let eyeFlash = 0;
   const popups = [];
   const tags = [];
   const activeBeams = [];
@@ -186,6 +187,10 @@ export function createCombatAnimator(particles, cam, audio = null) {
         }
       }
     } else if (ev.e === 'eyeHit') {
+      const p = worldToScreen(board, { x: 4.5, y: 0 });
+      particles.spawnFan(p.x - 42 * cam.scale, p.y - 68 * cam.scale, Math.PI / 2, 18, '#DFAA58', 0.22, 'shard');
+      particles.spawnFan(p.x - 42 * cam.scale, p.y - 68 * cam.scale, -Math.PI / 2, 14, '#FFF2B2', 0.18, 'spark');
+      eyeFlash = 1.0;
       triggerShake(cam, 6, 300);
       hitStopTimer = scaleDur(60);
       showBanner(ev.amount >= 4 ? `REFLECTED GAZE −${ev.amount}` : `EYE HIT −${ev.amount}`);
@@ -241,6 +246,10 @@ export function createCombatAnimator(particles, cam, audio = null) {
       if (banner.life <= 0) banner = null;
     }
 
+    if (eyeFlash > 0) {
+      eyeFlash = Math.max(0, eyeFlash - dtMs / Math.max(120, scaleDur(360)));
+    }
+
     if (hitStopTimer > 0) {
       hitStopTimer = Math.max(0, hitStopTimer - dtMs);
       return {
@@ -249,6 +258,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
         activeArcs,
         popups,
         banner,
+        eyeFlash,
       };
     }
 
@@ -330,6 +340,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
       activeArcs,
       popups,
       banner,
+      eyeFlash,
     };
   }
 
