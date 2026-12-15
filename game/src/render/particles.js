@@ -66,7 +66,14 @@ export function createParticlePool(capacity = 180) {
       }
       p.x += p.vx * dtMs;
       p.y += p.vy * dtMs;
-      if (p.kind !== 'spark') p.vy += 0.00025 * dtMs;
+      if (p.kind === 'plank') p.vy += 0.00042 * dtMs;
+      else if (p.kind === 'dust') {
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.size += 0.018 * dtMs;
+      } else if (p.kind !== 'spark') {
+        p.vy += 0.00025 * dtMs;
+      }
       p.rot += p.vrot * dtMs;
     }
   }
@@ -82,6 +89,16 @@ export function createParticlePool(capacity = 180) {
       ctx.fillStyle = p.color;
       if (p.kind === 'spark') {
         ctx.fillRect(-p.size * 1.6, -1, p.size * 3.2, 2);
+      } else if (p.kind === 'plank') {
+        ctx.fillRect(-p.size * 1.8, -p.size * 0.45, p.size * 3.6, p.size * 0.9);
+        ctx.strokeStyle = '#2B1709';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-p.size * 1.8, -p.size * 0.45, p.size * 3.6, p.size * 0.9);
+      } else if (p.kind === 'dust') {
+        ctx.globalAlpha = alpha * 0.52;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.fill();
       } else if (p.kind === 'shard') {
         ctx.beginPath();
         ctx.moveTo(0, -p.size);

@@ -504,9 +504,10 @@ function drawBoardEdgeProps(ctx, board, cam, paletteId, timeMs) {
   ctx.restore();
 }
 
-function drawProp(ctx, tile, cx, cy, scale, timeMs) {
+function drawProp(ctx, tile, cx, cy, scale, timeMs, mirrorFx = null) {
   ctx.save();
-  ctx.translate(cx, cy);
+  const shakeX = mirrorFx ? Math.sin(timeMs * 0.09) * 3.5 * (mirrorFx.life / Math.max(1, mirrorFx.maxLife)) : 0;
+  ctx.translate(cx + shakeX * scale, cy);
   ctx.scale(scale, scale);
 
   ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
@@ -544,9 +545,10 @@ function drawProp(ctx, tile, cx, cy, scale, timeMs) {
 
     const dx = 21;
     const dy = tile.orient === '/' ? -10 : 10;
-    ctx.fillStyle = 'rgba(130, 232, 235, 0.78)';
-    ctx.strokeStyle = PALETTE.bronze;
-    ctx.lineWidth = 3.5;
+    const flashRatio = mirrorFx ? Math.max(0, mirrorFx.life / Math.max(1, mirrorFx.maxLife)) : 0;
+    ctx.fillStyle = flashRatio > 0.15 ? 'rgba(255, 252, 224, 0.96)' : 'rgba(130, 232, 235, 0.78)';
+    ctx.strokeStyle = flashRatio > 0.15 ? '#FFF4B8' : PALETTE.bronze;
+    ctx.lineWidth = flashRatio > 0.15 ? 4.5 : 3.5;
     ctx.beginPath();
     ctx.moveTo(-dx, -8 - dy);
     ctx.lineTo(dx, -8 + dy);
@@ -798,7 +800,8 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
           key: depthKey(x, y, 1),
           draw: () => {
             const p = tileToScreen(x, y, tile.h, cam);
-            drawProp(ctx, tile, p.x, p.y, cam.scale, timeMs);
+            const mFx = tile.t === 'mirror' ? animOverrides?.mirrorEffects?.get(`${x},${y}`) : null;
+            drawProp(ctx, tile, p.x, p.y, cam.scale, timeMs, mFx);
           },
         });
       }

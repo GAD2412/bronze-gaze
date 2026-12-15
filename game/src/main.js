@@ -486,7 +486,7 @@ function renderFrame(dtMs, nowMs) {
 
     drawBattlefield(ctx, state, cam, anim, ui, nowMs);
     drawTopOverlays(ctx, state, cam, ui);
-    drawActiveBeams(ctx, state, cam, anim.activeBeams, anim.activeArcs, nowMs);
+    drawActiveBeams(ctx, state, cam, anim.activeBeams, anim.activeArcs, nowMs, anim.activeRings);
     particles.draw(ctx);
     animator.drawPopupsAndBanner(ctx, w, h);
 

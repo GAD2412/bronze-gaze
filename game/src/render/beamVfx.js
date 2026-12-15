@@ -34,8 +34,12 @@ function drawForkedBolt(ctx, x1, y1, x2, y2, seed, scale) {
   ctx.stroke();
 }
 
-export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs) {
-  if ((!activeBeams || activeBeams.length === 0) && (!activeArcs || activeArcs.length === 0)) {
+export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs, activeRings = []) {
+  if (
+    (!activeBeams || activeBeams.length === 0) &&
+    (!activeArcs || activeArcs.length === 0) &&
+    (!activeRings || activeRings.length === 0)
+  ) {
     return;
   }
 
@@ -81,10 +85,56 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
+    // Travelling energy pulse along the beam path
+    const pulseT = ((timeMs * 0.0045) + (beam.from.x * 0.17 + beam.from.y * 0.23)) % 1;
+    if (pulseT <= beam.progress) {
+      const px = p1.x + (p2.x - p1.x) * pulseT;
+      const py = p1.y + yOff + (p2.y - p1.y) * pulseT;
+      const pg = ctx.createRadialGradient(px, py, 1, px, py, 14 * cam.scale * widthMult);
+      pg.addColorStop(0, '#FFFFFF');
+      pg.addColorStop(0.45, '#FFE88A');
+      pg.addColorStop(1, 'rgba(255, 160, 40, 0)');
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(px, py, 14 * cam.scale * widthMult, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.arc(x2, y2, 6 * cam.scale * widthMult, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Mirror bounce flare + expanding ring waves
+  for (const ring of activeRings || []) {
+    const tR = tileAt(state.board, ring.at.x, ring.at.y);
+    const pR = tileToScreen(ring.at.x, ring.at.y, tR?.h ?? 0, cam);
+    const rx = pR.x;
+    const ry = pR.y - 22 * cam.scale;
+    const prog = 1 - ring.life / Math.max(1, ring.maxLife);
+    const rad = (10 + prog * 34) * cam.scale;
+    const al = Math.max(0, 1 - prog);
+
+    ctx.globalAlpha = al * 0.9;
+    ctx.strokeStyle = ring.color || '#FFF5B8';
+    ctx.lineWidth = (3.4 - prog * 2) * cam.scale;
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, rad, rad * 0.58, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Starburst reflection flare
+    if (prog < 0.65) {
+      const flare = (1 - prog / 0.65) * 22 * cam.scale;
+      ctx.globalAlpha = al;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2.4 * cam.scale;
+      ctx.beginPath();
+      ctx.moveTo(rx - flare, ry); ctx.lineTo(rx + flare, ry);
+      ctx.moveTo(rx, ry - flare); ctx.lineTo(rx, ry + flare);
+      ctx.stroke();
+    }
   }
 
   // (b) Bright forked blue-white lightning arcs between coils & outward sparks

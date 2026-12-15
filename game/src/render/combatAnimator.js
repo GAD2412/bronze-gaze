@@ -18,6 +18,8 @@ export function createCombatAnimator(particles, cam, audio = null) {
   const tags = [];
   const activeBeams = [];
   const activeArcs = [];
+  const activeRings = [];
+  const mirrorEffects = new Map();
   const unitOverrides = new Map();
 
   function setFastMode(v) {
@@ -85,7 +87,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
         queue.push({ type: 'split', ev, board, elapsed: 0, duration: scaleDur(60) });
       } else if (ev.e === 'coilDischarge') {
         coilCount += 1;
-        queue.push({ type: 'coilDischarge', ev, prevCoilAt, board, elapsed: 0, duration: scaleDur(TIMINGS.coilStep) });
+        queue.push({ type: 'coilDischarge', ev, prevCoilAt, board, elapsed: 0, duration: scaleDur(80) });
         prevCoilAt = ev.at;
       } else if (ev.e === 'bridgeCollapse') {
         queue.push({ type: 'bridgeCollapse', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.bridgeCollapse) });
@@ -132,15 +134,23 @@ export function createCombatAnimator(particles, cam, audio = null) {
       particles.spawnFan(p.x, p.y - 18 * cam.scale, -Math.PI / 2, 8, '#D8B480', 0.1, 'spark');
     } else if (ev.e === 'reflect') {
       const p = worldToScreen(board, ev.at);
-      particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 10, '#FFF5B8', 0.16, 'spark');
+      particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 12, '#FFF5B8', 0.17, 'spark');
+      const rDur = scaleDur(260);
+      activeRings.push({ at: ev.at, color: '#FFF5B8', life: rDur, maxLife: rDur });
+      const mDur = scaleDur(220);
+      mirrorEffects.set(`${ev.at.x},${ev.at.y}`, { life: mDur, maxLife: mDur });
       audio?.playMirrorPing();
     } else if (ev.e === 'split') {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 14, '#A8F5FF', 0.18, 'shard');
+      const rDur = scaleDur(260);
+      activeRings.push({ at: ev.at, color: '#A8F5FF', life: rDur, maxLife: rDur });
       audio?.playMirrorPing();
     } else if (ev.e === 'coilDischarge') {
+      const p = worldToScreen(board, ev.at);
+      particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 14, '#94F7FF', 0.17, 'spark');
       activeArcs.push({ at: ev.at, prev: step.prevCoilAt || null, alpha: 1, life: scaleDur(640), maxLife: scaleDur(640) });
-      triggerShake(cam, 4, 180);
+      triggerShake(cam, 4, scaleDur(160));
       audio?.playCoilZap();
     } else if (step.type === 'shutterBreak') {
       const p = worldToScreen(board, { x: 4.5, y: 0 });
@@ -162,8 +172,36 @@ export function createCombatAnimator(particles, cam, audio = null) {
       }
     } else if (ev.e === 'bridgeCollapse') {
       const p = worldToScreen(board, ev.at);
-      particles.spawnFan(p.x, p.y, Math.PI / 2, 10, '#8A5E35', 0.11, 'debris');
-      triggerShake(cam, 4, 200);
+      // Tumbling planks falling into the void + dust puff
+      for (let k = 0; k < 8; k++) {
+        const spread = (k - 3.5) * 6 * cam.scale;
+        particles.spawn({
+          x: p.x + spread,
+          y: p.y + ((k % 3) - 1) * 4 * cam.scale,
+          vx: (k - 3.5) * 0.015,
+          vy: 0.04 + (k % 3) * 0.025,
+          life: scaleDur(560 + (k % 3) * 110),
+          size: 4.5 * cam.scale,
+          color: k % 2 === 0 ? '#A6723E' : '#7C4F26',
+          kind: 'plank',
+          rot: k * 0.5,
+          vrot: (k % 2 === 0 ? 1 : -1) * 0.014,
+        });
+      }
+      for (let k = 0; k < 7; k++) {
+        const ang = (k / 7) * Math.PI * 2;
+        particles.spawn({
+          x: p.x + Math.cos(ang) * 10 * cam.scale,
+          y: p.y + Math.sin(ang) * 5 * cam.scale,
+          vx: Math.cos(ang) * 0.04,
+          vy: Math.sin(ang) * 0.02 - 0.015,
+          life: scaleDur(460),
+          size: 7 * cam.scale,
+          color: '#D8C2A2',
+          kind: 'dust',
+        });
+      }
+      triggerShake(cam, 4, scaleDur(200));
       audio?.playBridgeCrumble();
     } else if (ev.e === 'hit') {
       const target =
@@ -181,7 +219,9 @@ export function createCombatAnimator(particles, cam, audio = null) {
         }
         if (ev.amount > 0) {
           spawnPopup(p.x, p.y - 54 * cam.scale, `−${ev.amount}`, '#FFFFFF');
-          particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 7, PALETTE.beamHalo, 0.12, 'spark');
+          particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 10, PALETTE.beamHalo, 0.15, 'spark');
+          particles.spawnFan(p.x, p.y - 24 * cam.scale, Math.PI / 2, 6, '#FFFFFF', 0.12, 'spark');
+          triggerShake(cam, 3.2, scaleDur(120));
           hitStopTimer = scaleDur(60);
           audio?.playHit();
         }
@@ -241,6 +281,17 @@ export function createCombatAnimator(particles, cam, audio = null) {
       if (a.life <= 0) activeArcs.splice(i, 1);
     }
 
+    for (let i = activeRings.length - 1; i >= 0; i--) {
+      const r = activeRings[i];
+      r.life -= dtMs;
+      if (r.life <= 0) activeRings.splice(i, 1);
+    }
+
+    for (const [k, fx] of mirrorEffects.entries()) {
+      fx.life -= dtMs;
+      if (fx.life <= 0) mirrorEffects.delete(k);
+    }
+
     if (banner) {
       banner.life -= dtMs;
       if (banner.life <= 0) banner = null;
@@ -256,6 +307,8 @@ export function createCombatAnimator(particles, cam, audio = null) {
         units: unitOverrides,
         activeBeams,
         activeArcs,
+        activeRings,
+        mirrorEffects,
         popups,
         banner,
         eyeFlash,
@@ -338,6 +391,8 @@ export function createCombatAnimator(particles, cam, audio = null) {
       units: unitOverrides,
       activeBeams,
       activeArcs,
+      activeRings,
+      mirrorEffects,
       popups,
       banner,
       eyeFlash,
