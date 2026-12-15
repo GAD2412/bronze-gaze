@@ -162,7 +162,8 @@ export function createCombatAnimator(particles, cam, audio = null) {
     } else if (ev.e === 'reflect') {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 14, '#FFF5B8', 0.18, 'spark');
-      spawnTag(p.x, p.y - 46 * cam.scale, `REFLECTION ×${step.reflectOrdinal || 1}`, '#FFF3A8');
+      const ord = step.reflectOrdinal || 1;
+      spawnTag(p.x + ((ord % 2 === 0 ? -18 : 14) * cam.scale), p.y - (42 + (ord % 2) * 20) * cam.scale, `REFLECTION ×${ord}`, '#FFF3A8');
       const rDur = scaleDur(280);
       activeRings.push({ at: ev.at, color: '#FFF5B8', radius: 34, flare: 24, life: rDur, maxLife: rDur });
       const mDur = scaleDur(240);

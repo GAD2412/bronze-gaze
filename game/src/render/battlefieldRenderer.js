@@ -1133,8 +1133,10 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
     }
   }
 
-  // Layer 3: Biome props along board edges
-  drawBoardEdgeProps(ctx, board, cam, state.palette || 'sandstoneNoon', timeMs);
+  // Layer 3: Edge props only in procedural fallback mode
+  if (!getAsset('tiles', 'sand1')) {
+    drawBoardEdgeProps(ctx, board, cam, state.palette || 'sandstoneNoon', timeMs);
+  }
 
   // Pass 2: Ground tactical overlays
   if (uiState.drawGroundOverlays) {

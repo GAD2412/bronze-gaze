@@ -554,7 +554,7 @@ export function renderColossusHead(ctx, cx, eyeBaseY, headW, headH, opts) {
       const barH = 10 * s;
       const barCx = drawX + drawW * 0.44;
       const bx = barCx - barW / 2;
-      const by = Math.max(76, drawY + 4 * s);
+      const by = Math.max(76, drawY + 2 * s);
       ctx.fillStyle = 'rgba(20, 10, 5, 0.92)';
       ctx.fillRect(bx - 2, by - 2, barW + 4, barH + 4);
       const pipW = barW / maxHp;
@@ -563,9 +563,15 @@ export function renderColossusHead(ctx, cx, eyeBaseY, headW, headH, opts) {
         ctx.fillRect(bx + i * pipW + 0.5, by, Math.max(1.5, pipW - 1), barH);
       }
       ctx.font = `700 ${Math.round(12 * s)}px Georgia, serif`;
+      const label = `AUREX EYE ${hp}/${maxHp} · PHASE ${phase}`;
+      const lw = ctx.measureText(label).width + 14 * s;
+      ctx.fillStyle = 'rgba(22, 12, 6, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(barCx - lw / 2, by - 21 * s, lw, 16 * s, 4 * s);
+      ctx.fill();
       ctx.fillStyle = '#FFE38A';
       ctx.textAlign = 'center';
-      ctx.fillText(`AUREX EYE ${hp}/${maxHp} · PHASE ${phase}`, barCx, by - 7 * s);
+      ctx.fillText(label, barCx, by - 8 * s);
     }
 
     ctx.restore();

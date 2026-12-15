@@ -2,6 +2,8 @@
  * Procedural miniature biome illustrations for the 5-mission Campaign Route map.
  */
 
+import { getAsset } from './assetLoader.js';
+
 export function drawMissionVignette(canvas, missionId) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
@@ -116,24 +118,38 @@ export function drawMissionVignette(canvas, missionId) {
     sky.addColorStop(1, '#D88D3E');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
-    // Mini Aurex Colossus silhouette in throne hall
-    const cx = w / 2;
-    const cy = 42;
-    ctx.fillStyle = '#B87C36';
-    ctx.strokeStyle = '#2B1406';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(cx, cy, 42, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    // Glowing Eye
-    const eg = ctx.createRadialGradient(cx - 17, cy - 2, 2, cx - 17, cy - 2, 12);
-    eg.addColorStop(0, '#FFFFFF');
-    eg.addColorStop(0.4, '#FFC94D');
-    eg.addColorStop(1, 'rgba(255, 110, 20, 0)');
-    ctx.fillStyle = eg;
-    ctx.beginPath(); ctx.arc(cx - 17, cy - 2, 12, 0, Math.PI * 2); ctx.fill();
-    // Blind socket + nose
-    ctx.fillStyle = '#180B04';
-    ctx.fillRect(cx + 8, cy - 5, 18, 6);
-    ctx.fillStyle = '#DFAA58';
-    ctx.fillRect(cx - 3, cy - 6, 6, 16);
+    const bossImg = getAsset('boss', 'headP1');
+    if (bossImg) {
+      const dh = h * 0.92;
+      const dw = dh * (bossImg.width / Math.max(1, bossImg.height));
+      ctx.drawImage(bossImg, (w - dw) * 0.5, h * 0.04, dw, dh);
+      const ex = (w - dw) * 0.5 + dw * 0.34;
+      const ey = h * 0.04 + dh * 0.412;
+      const eg = ctx.createRadialGradient(ex, ey, 1, ex, ey, 9);
+      eg.addColorStop(0, '#FFFFFF');
+      eg.addColorStop(0.45, '#FFC94D');
+      eg.addColorStop(1, 'rgba(255, 110, 20, 0)');
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 9, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const cx = w / 2;
+      const cy = 42;
+      ctx.fillStyle = '#B87C36';
+      ctx.strokeStyle = '#2B1406';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 42, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const eg = ctx.createRadialGradient(cx - 17, cy - 2, 2, cx - 17, cy - 2, 12);
+      eg.addColorStop(0, '#FFFFFF');
+      eg.addColorStop(0.4, '#FFC94D');
+      eg.addColorStop(1, 'rgba(255, 110, 20, 0)');
+      ctx.fillStyle = eg;
+      ctx.beginPath(); ctx.arc(cx - 17, cy - 2, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#180B04';
+      ctx.fillRect(cx + 8, cy - 5, 18, 6);
+      ctx.fillStyle = '#DFAA58';
+      ctx.fillRect(cx - 3, cy - 6, 6, 16);
+    }
   }
 }
