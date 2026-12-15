@@ -217,7 +217,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 16, '#94F7FF', 0.18, 'spark');
       spawnTag(p.x, p.y - 44 * cam.scale, `CHAIN ×${step.coilOrdinal || 1}`, '#8AF6FF');
-      activeArcs.push({ at: ev.at, prev: step.prevCoilAt || null, alpha: 1, life: scaleDur(680), maxLife: scaleDur(680) });
+      activeArcs.push({ at: ev.at, prev: step.prevCoilAt || null, order: step.coilOrdinal || 1, alpha: 1, life: scaleDur(680), maxLife: scaleDur(680) });
       triggerShake(cam, 4, scaleDur(160));
       audio?.playCoilZap();
     } else if (ev.e === 'bridgeCollapse') {

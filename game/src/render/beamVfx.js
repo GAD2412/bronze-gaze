@@ -238,6 +238,25 @@ export function drawActiveBeams(ctx, state, cam, activeBeams, activeArcs, timeMs
       ctx.lineWidth = 1.3 * cam.scale;
       drawForkedBolt(ctx, pA.x, pA.y - 24 * cam.scale, ex, ey, seed + k + 0.5, cam.scale, 5);
     }
+
+    // Small numbered hop dot (1, 2, 3) on each chained coil in hop order
+    const hopY = pA.y - 28 * cam.scale;
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = arc.alpha;
+    ctx.fillStyle = 'rgba(14, 28, 36, 0.94)';
+    ctx.strokeStyle = '#84F5FF';
+    ctx.lineWidth = 1.8 * cam.scale;
+    ctx.beginPath();
+    ctx.arc(pA.x, hopY, 8.5 * cam.scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 ${Math.round(11 * cam.scale)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(arc.order || 1), pA.x, hopY + 0.5);
+    ctx.restore();
   }
 
   // Distinct localized coil strike arcs hitting adjacent targets
