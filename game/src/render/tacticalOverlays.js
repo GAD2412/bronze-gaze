@@ -88,13 +88,32 @@ export function drawGroundOverlays(ctx, state, cam, ui) {
   const halfW = (ISO.tileW / 2 - 3) * cam.scale;
   const halfH = (ISO.tileH / 2 - 1.5) * cam.scale;
 
-  // Move range
-  if (ui.reachable && !ui.activeAbility) {
+  // Move range (cyan) — always visible while a unit can move
+  if (ui.reachable) {
     for (const node of ui.reachable.values()) {
       if (ui.selectedUnit && node.x === ui.selectedUnit.x && node.y === ui.selectedUnit.y) continue;
       const tile = tileAt(state.board, node.x, node.y);
       const p = tileToScreen(node.x, node.y, tile.h, cam);
       drawDiamond(ctx, p.x, p.y, halfW, halfH, PALETTE.moveFill, PALETTE.moveOutline, 2 * cam.scale);
+    }
+  }
+
+  // Passive ability threat range (amber) — shown alongside move range whenever a unit is selected
+  if (!ui.activeAbility && ui.abilityThreatTargets && ui.abilityThreatTargets.length > 0 && ui.selectedUnit) {
+    for (const t of ui.abilityThreatTargets) {
+      if (t.x === ui.selectedUnit.x && t.y === ui.selectedUnit.y) continue;
+      const tile = tileAt(state.board, t.x, t.y);
+      const p = tileToScreen(t.x, t.y, tile.h, cam);
+      drawDiamond(
+        ctx,
+        p.x,
+        p.y,
+        halfW * 0.88,
+        halfH * 0.88,
+        'rgba(255, 181, 71, 0.14)',
+        'rgba(255, 181, 71, 0.78)',
+        1.7 * cam.scale,
+      );
     }
   }
 

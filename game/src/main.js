@@ -54,6 +54,7 @@ const ui = {
   selectedUnit: null,
   activeAbility: null,
   validTargets: [],
+  abilityThreatTargets: [],
   reachable: null,
   hoverTile: null,
   hoverPath: null,
@@ -89,6 +90,24 @@ function syncDerivedUi() {
         : null;
   } else {
     ui.reachable = null;
+  }
+
+  if (!isEnemyPhase && ui.selectedUnit && ui.selectedUnit.side === 'squad' && state.phase === 'player' && !ui.selectedUnit.acted) {
+    const abs = getUnitAbilities(state, ui.selectedUnit);
+    const seen = new Set();
+    const threats = [];
+    for (const ab of abs) {
+      for (const t of ab.validTargets(state, ui.selectedUnit)) {
+        const k = `${t.x},${t.y}`;
+        if (!seen.has(k)) {
+          seen.add(k);
+          threats.push(t);
+        }
+      }
+    }
+    ui.abilityThreatTargets = threats;
+  } else {
+    ui.abilityThreatTargets = [];
   }
 
   if (!isEnemyPhase && ui.selectedUnit && ui.activeAbility) {

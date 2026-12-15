@@ -431,7 +431,7 @@ export function createCombatAnimator(particles, cam, audio = null) {
 
     if (banner) {
       ctx.globalAlpha = Math.min(1, banner.life / 280);
-      const bx = (viewW - 360) / 2;
+      const bx = (viewW - 320) / 2;
       const by = Math.round(viewH * 0.22);
       ctx.font = "700 32px Georgia, 'Times New Roman', serif";
       const tw = ctx.measureText(banner.text).width + 48;

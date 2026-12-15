@@ -22,20 +22,20 @@ export function createCamera() {
  * Fits camera origin and scale to fill ~90% of the play area left of the 360px HUD panel.
  */
 export function fitBoardCamera(cam, board, viewW, viewH) {
-  const hudRight = viewW >= 960 ? 360 : 280;
-  const availW = Math.max(320, viewW - hudRight - 20);
-  const availH = Math.max(260, viewH - 56 - 26 - 16);
+  const hudRight = viewW >= 960 ? 320 : 260;
+  const availW = Math.max(320, viewW - hudRight - 16);
+  const availH = Math.max(260, viewH - 56 - 26 - 14);
 
   const isBoss = board.w >= 10;
   const halfW = ISO.tileW / 2;
   const halfH = ISO.tileH / 2;
   const boardSpanX = (board.w + board.h) * halfW;
-  const extraTop = isBoss ? 176 : 68;
+  const extraTop = isBoss ? 172 : 68;
   const boardSpanY = (board.w + board.h) * halfH + ISO.terraceH + ISO.baseSlabH + extraTop;
 
   const scale = Math.min(
     1.35,
-    Math.max(0.58, Math.min((availW * 0.94) / boardSpanX, (availH * 0.94) / boardSpanY)),
+    Math.max(0.58, Math.min((availW * 0.95) / boardSpanX, (availH * 0.95) / boardSpanY)),
   );
   cam.scale = scale;
 
@@ -44,8 +44,8 @@ export function fitBoardCamera(cam, board, viewW, viewH) {
   const isoCenterX = (minIsoX + maxIsoX) / 2;
   const isoCenterY = ((board.w + board.h) * halfH) / 2;
 
-  const leftAreaCenterX = (viewW - hudRight) / 2 - (isBoss ? 22 : 0);
-  const areaCenterY = 56 + availH / 2 + (isBoss ? 70 : 24);
+  const leftAreaCenterX = (viewW - hudRight) / 2 - (isBoss ? 12 : 0);
+  const areaCenterY = 56 + availH / 2 + (isBoss ? 68 : 22);
 
   cam.originX = leftAreaCenterX - isoCenterX * scale;
   cam.originY = areaCenterY - isoCenterY * scale;

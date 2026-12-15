@@ -217,13 +217,13 @@ button:disabled {
   top: 56px;
   right: 0;
   bottom: 26px;
-  width: 360px;
+  width: 320px;
   background: rgba(43, 29, 20, 0.92);
   border-left: 1px solid #c9a25a;
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   overflow-y: auto;
 }
 
