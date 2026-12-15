@@ -46,11 +46,13 @@ export function resolveQueuedIntents(state, events = []) {
           const attackerTile =
             unitOwner && !unitOwner.flying ? tileAt(state.board, owner.x, owner.y) : null;
           const targetTile = tileAt(state.board, tx, ty);
+          const label = intent.kind[0].toUpperCase() + intent.kind.slice(1);
           const { amount, reasons } = computeAttackDamage(
             attackerTile,
             target,
             intent.damage,
             targetTile,
+            label,
           );
           target.hp = Math.max(0, target.hp - amount);
           events.push({

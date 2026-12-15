@@ -23,7 +23,7 @@ import { SQUAD_DEFS, hasUpgrade } from './unitRoster.js';
 /**
  * Computes direct attack damage with height and armor modifiers.
  */
-export function computeAttackDamage(attackerTile, target, baseDamage, targetTile) {
+export function computeAttackDamage(attackerTile, target, baseDamage, targetTile, label = 'Attack') {
   const reasons = [];
   if (target.beamOnly) {
     reasons.push('Immune (beam/coil only)');
@@ -39,7 +39,7 @@ export function computeAttackDamage(attackerTile, target, baseDamage, targetTile
     dmg -= blocked;
     reasons.push(`Bell armor −${blocked}`);
   }
-  if (reasons.length === 0) reasons.push(`Base ${baseDamage}`);
+  if (reasons.length === 0) reasons.push(`${label} ${baseDamage}`);
   return { amount: dmg, reasons };
 }
 
@@ -93,14 +93,14 @@ export const ABILITIES = Object.freeze({
 
       const u = unitAt(state, target.x, target.y);
       if (u) {
-        const { amount, reasons } = computeAttackDamage(attackerTile, u, baseDmg, targetTile);
+        const { amount, reasons } = computeAttackDamage(attackerTile, u, baseDmg, targetTile, 'Bash');
         applyDirectDamage(u, amount, reasons, events);
         if (u.hp > 0) pushUnit(state, u, dir, pushDist, events);
         return;
       }
       const s = structureAt(state, target.x, target.y);
       if (s) {
-        const { amount, reasons } = computeAttackDamage(attackerTile, s, baseDmg, targetTile);
+        const { amount, reasons } = computeAttackDamage(attackerTile, s, baseDmg, targetTile, 'Bash');
         applyDirectDamage(s, amount, reasons, events);
       }
     },
@@ -275,7 +275,7 @@ export const ABILITIES = Object.freeze({
       if (hitEntity) {
         const attackerTile = tileAt(state.board, unit.x, unit.y);
         const targetTile = tileAt(state.board, target.x, target.y);
-        const { amount, reasons } = computeAttackDamage(attackerTile, hitEntity, 2, targetTile);
+        const { amount, reasons } = computeAttackDamage(attackerTile, hitEntity, 2, targetTile, 'Charge');
         applyDirectDamage(hitEntity, amount, reasons, events);
         if (u && u.hp > 0) {
           const pushDist = hasUpgrade(state, 'trample') ? 2 : 1;
@@ -326,7 +326,7 @@ export const ABILITIES = Object.freeze({
       unit.facing = dir;
       const u = unitAt(state, target.x, target.y);
       if (!u) return;
-      const { amount, reasons } = computeAttackDamage(null, u, 1, null);
+      const { amount, reasons } = computeAttackDamage(null, u, 1, null, 'Hook');
       applyDirectDamage(u, amount, reasons, events);
       if (u.hp > 0) {
         pullUnit(state, u, { x: unit.x, y: unit.y }, events);

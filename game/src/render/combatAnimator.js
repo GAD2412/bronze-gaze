@@ -53,22 +53,23 @@ export function createCombatAnimator(particles, cam) {
     let reflectCount = 0;
     let coilCount = 0;
     let fallCount = 0;
+    let hitCount = 0;
 
     for (const ev of events || []) {
       if (ev.e === 'move') {
         const steps = Math.max(1, (ev.path?.length ?? 2) - 1);
         queue.push({ type: 'move', ev, board, elapsed: 0, duration: scaleDur(steps * TIMINGS.movePerTile) });
       } else if (ev.e === 'push') {
-        queue.push({ type: 'push', ev, board, elapsed: 0, duration: scaleDur(140) });
+        queue.push({ type: 'push', ev, board, elapsed: 0, duration: scaleDur(100) });
       } else if (ev.e === 'swap') {
-        queue.push({ type: 'swap', ev, board, elapsed: 0, duration: scaleDur(220) });
+        queue.push({ type: 'swap', ev, board, elapsed: 0, duration: scaleDur(160) });
       } else if (ev.e === 'beamSegment') {
         queue.push({ type: 'beamSegment', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.beamPerSeg) });
       } else if (ev.e === 'reflect') {
         reflectCount += 1;
-        queue.push({ type: 'reflect', ev, board, elapsed: 0, duration: scaleDur(70) });
+        queue.push({ type: 'reflect', ev, board, elapsed: 0, duration: scaleDur(55) });
       } else if (ev.e === 'split') {
-        queue.push({ type: 'split', ev, board, elapsed: 0, duration: scaleDur(80) });
+        queue.push({ type: 'split', ev, board, elapsed: 0, duration: scaleDur(60) });
       } else if (ev.e === 'coilDischarge') {
         coilCount += 1;
         queue.push({ type: 'coilDischarge', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.coilStep) });
@@ -78,17 +79,20 @@ export function createCombatAnimator(particles, cam) {
         fallCount += 1;
         queue.push({ type: 'fall', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.fall) });
       } else if (ev.e === 'hit' || ev.e === 'collide') {
+        if (ev.e === 'hit' && ev.amount > 0) hitCount += 1;
         queue.push({ type: 'hit', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.hitFlash) });
       } else if (ev.e === 'death') {
         queue.push({ type: 'death', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.death) });
       } else if (ev.e === 'eyeHit') {
-        queue.push({ type: 'eyeHit', ev, board, elapsed: 0, duration: scaleDur(220) });
+        queue.push({ type: 'eyeHit', ev, board, elapsed: 0, duration: scaleDur(160) });
       }
     }
 
     if (coilCount >= 2) showBanner(`CHAIN ×${coilCount}`);
     else if (fallCount >= 1) showBanner(`BRIDGE FALLS — ${fallCount} FELL`);
     else if (reflectCount >= 2) showBanner(`LIGHT BENT ×${reflectCount}`);
+    else if (reflectCount >= 1 && hitCount >= 2) showBanner(`REFLECTED BEAM — ${hitCount} HIT`);
+    else if (reflectCount >= 1) showBanner('LIGHT REFLECTED');
   }
 
   function startStep(step, state) {
@@ -203,7 +207,7 @@ export function createCombatAnimator(particles, cam) {
             from: ev.from,
             to: ev.to,
             progress: 0,
-            linger: scaleDur(TIMINGS.beamLinger),
+            linger: scaleDur(TIMINGS.beamLinger * 2),
             alpha: 1,
             wide: ev.sourceId === 'eye',
           };

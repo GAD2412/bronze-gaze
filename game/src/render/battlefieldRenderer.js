@@ -1,6 +1,7 @@
 /**
- * Isometric battlefield renderer: sky/dune backdrop, sandstone terraces, props,
- * contact shadows, and depth-sorted units/structures.
+ * Isometric battlefield renderer: dramatic sky/colossus landmark backdrop,
+ * foreground ruin framing, high-contrast sandstone terraces, tile variation,
+ * distinct rubble/props, contact shadows, and 2-frame idle units.
  */
 
 import { BIOMES, ISO, PALETTE } from '../config.js';
@@ -12,39 +13,52 @@ export function drawBackdrop(ctx, w, h, paletteId = 'sandstoneNoon', timeMs = 0)
   const bio = BIOMES[paletteId] || BIOMES.sandstoneNoon;
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, bio.skyTop);
-  sky.addColorStop(0.58, bio.skyMid);
+  sky.addColorStop(0.54, bio.skyMid);
   sky.addColorStop(1, bio.skyBottom);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle sun disc glow
-  const sunGrad = ctx.createRadialGradient(w * 0.16, h * 0.18, 12, w * 0.16, h * 0.18, w * 0.38);
-  sunGrad.addColorStop(0, 'rgba(255, 246, 214, 0.48)');
+  // Warm sun corona
+  const sunGrad = ctx.createRadialGradient(w * 0.14, h * 0.16, 16, w * 0.14, h * 0.16, w * 0.44);
+  sunGrad.addColorStop(0, 'rgba(255, 250, 224, 0.55)');
   sunGrad.addColorStop(1, 'rgba(255, 246, 214, 0)');
   ctx.fillStyle = sunGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Distant dunes + silhouetted broken colossus arm landmark (M1)
+  // Far sandstone dunes
   ctx.fillStyle = bio.duneBack;
   ctx.beginPath();
-  ctx.moveTo(0, h * 0.72);
-  ctx.quadraticCurveTo(w * 0.25, h * 0.62, w * 0.55, h * 0.70);
-  ctx.quadraticCurveTo(w * 0.82, h * 0.76, w, h * 0.66);
+  ctx.moveTo(0, h * 0.68);
+  ctx.quadraticCurveTo(w * 0.24, h * 0.57, w * 0.52, h * 0.66);
+  ctx.quadraticCurveTo(w * 0.80, h * 0.72, w, h * 0.62);
   ctx.lineTo(w, h);
   ctx.lineTo(0, h);
   ctx.closePath();
   ctx.fill();
 
-  // Broken colossus arm silhouette on far left horizon
+  // Giant broken bronze colossus arm & half-buried shoulder/helm on horizon
   ctx.save();
-  ctx.fillStyle = bio.duneFront;
-  ctx.globalAlpha = 0.7;
+  ctx.fillStyle = 'rgba(130, 86, 46, 0.42)';
+  ctx.strokeStyle = 'rgba(90, 56, 28, 0.35)';
+  ctx.lineWidth = 2;
+  // Broken giant forearm + gauntleted hand silhouette (left horizon)
   ctx.beginPath();
-  ctx.moveTo(w * 0.05, h * 0.75);
-  ctx.lineTo(w * 0.09, h * 0.50);
-  ctx.lineTo(w * 0.14, h * 0.48);
-  ctx.lineTo(w * 0.16, h * 0.56);
-  ctx.lineTo(w * 0.13, h * 0.76);
+  ctx.moveTo(w * 0.02, h * 0.72);
+  ctx.lineTo(w * 0.06, h * 0.41);
+  ctx.lineTo(w * 0.11, h * 0.38);
+  ctx.lineTo(w * 0.14, h * 0.44);
+  ctx.lineTo(w * 0.11, h * 0.51);
+  ctx.lineTo(w * 0.09, h * 0.72);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Weathered half-buried colossus crown silhouette (mid-left horizon)
+  ctx.beginPath();
+  ctx.moveTo(w * 0.18, h * 0.65);
+  ctx.lineTo(w * 0.22, h * 0.49);
+  ctx.lineTo(w * 0.30, h * 0.47);
+  ctx.lineTo(w * 0.34, h * 0.63);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
@@ -52,27 +66,57 @@ export function drawBackdrop(ctx, w, h, paletteId = 'sandstoneNoon', timeMs = 0)
   // Foreground dune sweep
   ctx.fillStyle = bio.duneFront;
   ctx.beginPath();
-  ctx.moveTo(0, h * 0.82);
-  ctx.quadraticCurveTo(w * 0.35, h * 0.75, w * 0.7, h * 0.84);
-  ctx.lineTo(w, h * 0.80);
+  ctx.moveTo(0, h * 0.80);
+  ctx.quadraticCurveTo(w * 0.32, h * 0.73, w * 0.68, h * 0.82);
+  ctx.lineTo(w, h * 0.78);
   ctx.lineTo(w, h);
   ctx.lineTo(0, h);
   ctx.closePath();
   ctx.fill();
 
-  // Subtle ambient dust motes
+  // Foreground corner ruin slabs framing the diorama (outside board)
+  ctx.save();
+  ctx.fillStyle = '#7A522D';
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  ctx.lineTo(0, h - 68);
+  ctx.lineTo(54, h - 42);
+  ctx.lineTo(96, h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#A87948';
+  ctx.beginPath();
+  ctx.moveTo(0, h - 68);
+  ctx.lineTo(54, h - 42);
+  ctx.lineTo(38, h - 32);
+  ctx.lineTo(0, h - 52);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bottom-right playfield corner slab (just left of 360px panel)
+  const rx = w - 372;
+  ctx.fillStyle = '#7A522D';
+  ctx.beginPath();
+  ctx.moveTo(rx, h);
+  ctx.lineTo(rx - 74, h);
+  ctx.lineTo(rx - 28, h - 38);
+  ctx.lineTo(rx, h - 48);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Subtle ambient sunlit dust drifts
   ctx.fillStyle = bio.mist;
-  for (let i = 0; i < 6; i++) {
-    const mx = ((i * 217 + timeMs * 0.012) % (w + 80)) - 40;
-    const my = h * (0.2 + (i % 4) * 0.14);
+  for (let i = 0; i < 5; i++) {
+    const mx = ((i * 230 + timeMs * 0.01) % (w + 100)) - 50;
+    const my = h * (0.22 + (i % 4) * 0.13);
     ctx.beginPath();
-    ctx.ellipse(mx, my, 42, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(mx, my, 46, 9, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
 function drawIsoPrismBlock(ctx, cx, cy, halfW, halfH, extrudeH, topColor, leftColor, rightColor, trimColor) {
-  // Top diamond
   ctx.fillStyle = topColor;
   ctx.beginPath();
   ctx.moveTo(cx, cy - halfH);
@@ -82,7 +126,6 @@ function drawIsoPrismBlock(ctx, cx, cy, halfW, halfH, extrudeH, topColor, leftCo
   ctx.closePath();
   ctx.fill();
 
-  // Left extruded face
   ctx.fillStyle = leftColor;
   ctx.beginPath();
   ctx.moveTo(cx - halfW, cy);
@@ -92,7 +135,6 @@ function drawIsoPrismBlock(ctx, cx, cy, halfW, halfH, extrudeH, topColor, leftCo
   ctx.closePath();
   ctx.fill();
 
-  // Right extruded face
   ctx.fillStyle = rightColor;
   ctx.beginPath();
   ctx.moveTo(cx, cy + halfH);
@@ -102,9 +144,8 @@ function drawIsoPrismBlock(ctx, cx, cy, halfW, halfH, extrudeH, topColor, leftCo
   ctx.closePath();
   ctx.fill();
 
-  // Terracotta lip or subtle 1px seam
-  ctx.strokeStyle = trimColor || 'rgba(78, 50, 26, 0.35)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = trimColor || 'rgba(72, 44, 20, 0.38)';
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(cx, cy - halfH);
   ctx.lineTo(cx + halfW, cy);
@@ -114,102 +155,145 @@ function drawIsoPrismBlock(ctx, cx, cy, halfW, halfH, extrudeH, topColor, leftCo
   ctx.stroke();
 }
 
+function drawTileDetails(ctx, tile, x, y, pos, scale) {
+  const hash = (x * 73 + y * 139) % 11;
+
+  if (tile.t === 'rubble') {
+    // Visibly broken sandstone chunks & dark dust crevices
+    ctx.save();
+    ctx.fillStyle = 'rgba(78, 50, 26, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(pos.x, pos.y + 1 * scale, 22 * scale, 10 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const chunks = [
+      { ox: -12, oy: 2, w: 9, h: 6, c: '#B88954' },
+      { ox: 6, oy: -4, w: 8, h: 5, c: '#C79B65' },
+      { ox: 1, oy: 5, w: 10, h: 6, c: '#8F6338' },
+      { ox: -4, oy: -6, w: 6, h: 4, c: '#DFBD88' },
+    ];
+    for (const ch of chunks) {
+      ctx.fillStyle = ch.c;
+      ctx.strokeStyle = '#523418';
+      ctx.lineWidth = 1;
+      ctx.fillRect(pos.x + ch.ox * scale, pos.y + ch.oy * scale, ch.w * scale, ch.h * scale);
+      ctx.strokeRect(pos.x + ch.ox * scale, pos.y + ch.oy * scale, ch.w * scale, ch.h * scale);
+    }
+    ctx.restore();
+    return;
+  }
+
+  // Deterministic tile variation (cracks & warm sand drifts)
+  if (hash <= 3) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(110, 69, 32, 0.25)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(pos.x - 14 * scale, pos.y - 2 * scale);
+    ctx.lineTo(pos.x - 2 * scale, pos.y + 3 * scale);
+    ctx.lineTo(pos.x + 9 * scale, pos.y - 1 * scale);
+    ctx.stroke();
+    ctx.restore();
+  } else if (hash >= 8) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 245, 218, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(pos.x + 6 * scale, pos.y + 3 * scale, 14 * scale, 4 * scale, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 function drawProp(ctx, tile, cx, cy, scale, timeMs) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
 
-  // Contact shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
   ctx.beginPath();
-  ctx.ellipse(2, 2, 16, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(3, 3, 21, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (tile.t === 'pillar') {
     ctx.fillStyle = PALETTE.sandMid;
     ctx.strokeStyle = PALETTE.bronzeDark;
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(-10, -34, 20, 34);
-    ctx.strokeRect(-10, -34, 20, 34);
+    ctx.lineWidth = 1.8;
+    ctx.fillRect(-13, -44, 26, 44);
+    ctx.strokeRect(-13, -44, 26, 44);
     ctx.fillStyle = PALETTE.sandLight;
-    ctx.fillRect(-10, -34, 7, 34);
+    ctx.fillRect(-13, -44, 9, 44);
     ctx.fillStyle = PALETTE.bronze;
-    ctx.fillRect(-11, -24, 22, 4);
-    ctx.fillRect(-11, -8, 22, 4);
-    // Jagged broken top
+    ctx.fillRect(-14, -31, 28, 5);
+    ctx.fillRect(-14, -10, 28, 5);
     ctx.fillStyle = PALETTE.sandLight;
     ctx.beginPath();
-    ctx.moveTo(-10, -34);
-    ctx.lineTo(-3, -40);
-    ctx.lineTo(4, -35);
-    ctx.lineTo(10, -38);
-    ctx.lineTo(10, -34);
+    ctx.moveTo(-13, -44);
+    ctx.lineTo(-4, -52);
+    ctx.lineTo(5, -45);
+    ctx.lineTo(13, -50);
+    ctx.lineTo(13, -44);
     ctx.closePath();
     ctx.fill();
   } else if (tile.t === 'mirror') {
-    // Bronze pivot base
     ctx.fillStyle = PALETTE.bronzeDark;
     ctx.beginPath();
-    ctx.ellipse(0, 1, 13, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 2, 17, 8, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = PALETTE.bronze;
-    ctx.fillRect(-3, -10, 6, 11);
+    ctx.fillRect(-4, -14, 8, 15);
 
-    // Visibly angled glass pane matching isometric reflection axis ('/' vs '\')
-    // '/' connects screen-N/E to S/W (tilted shallow across diamond); '\' connects N/W to S/E
-    const dx = tile.orient === '/' ? 16 : 16;
-    const dy = tile.orient === '/' ? -8 : 8;
-    ctx.fillStyle = 'rgba(130, 232, 235, 0.72)';
+    const dx = 21;
+    const dy = tile.orient === '/' ? -10 : 10;
+    ctx.fillStyle = 'rgba(130, 232, 235, 0.78)';
     ctx.strokeStyle = PALETTE.bronze;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.moveTo(-dx, -6 - dy);
-    ctx.lineTo(dx, -6 + dy);
-    ctx.lineTo(dx, -28 + dy);
-    ctx.lineTo(-dx, -28 - dy);
+    ctx.moveTo(-dx, -8 - dy);
+    ctx.lineTo(dx, -8 + dy);
+    ctx.lineTo(dx, -38 + dy);
+    ctx.lineTo(-dx, -38 - dy);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Bright glass sheen streak
     ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(-dx * 0.45, -13 - dy * 0.45);
-    ctx.lineTo(dx * 0.45, -23 + dy * 0.45);
+    ctx.moveTo(-dx * 0.45, -18 - dy * 0.45);
+    ctx.lineTo(dx * 0.45, -30 + dy * 0.45);
     ctx.stroke();
   } else if (tile.t === 'prism') {
     ctx.fillStyle = PALETTE.bronze;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 12, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 16, 8, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(195, 250, 255, 0.85)';
+    ctx.fillStyle = 'rgba(195, 250, 255, 0.88)';
     ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(0, -32);
-    ctx.lineTo(12, -16);
-    ctx.lineTo(0, -2);
-    ctx.lineTo(-12, -16);
+    ctx.moveTo(0, -42);
+    ctx.lineTo(16, -21);
+    ctx.lineTo(0, -3);
+    ctx.lineTo(-16, -21);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   } else if (tile.t === 'coil') {
     ctx.fillStyle = '#52341A';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 13, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 17, 8, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#D67D42';
-    ctx.lineWidth = 3.5;
-    for (let y = -6; y >= -22; y -= 6) {
+    ctx.lineWidth = 4;
+    for (let y = -8; y >= -28; y -= 7) {
       ctx.beginPath();
-      ctx.ellipse(0, y, 9, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, y, 11, 5, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     const pulse = 0.6 + 0.4 * Math.sin(timeMs * 0.008);
     ctx.fillStyle = `rgba(99, 224, 240, ${pulse})`;
     ctx.beginPath();
-    ctx.arc(0, -28, 5, 0, Math.PI * 2);
+    ctx.arc(0, -36, 6, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -221,47 +305,44 @@ function drawStructure(ctx, struct, cx, cy, scale) {
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
   ctx.beginPath();
-  ctx.ellipse(2, 2, 16, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(3, 3, 21, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (struct.kind === 'relay') {
     ctx.fillStyle = PALETTE.bronze;
     ctx.strokeStyle = PALETTE.bronzeDark;
-    ctx.lineWidth = 2;
-    ctx.fillRect(-9, -30, 18, 30);
-    ctx.strokeRect(-9, -30, 18, 30);
+    ctx.lineWidth = 2.4;
+    ctx.fillRect(-12, -40, 24, 40);
+    ctx.strokeRect(-12, -40, 24, 40);
     ctx.fillStyle = '#FFE38A';
     ctx.beginPath();
-    ctx.arc(0, -34, 8, 0, Math.PI * 2);
+    ctx.arc(0, -45, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (struct.kind === 'pylon') {
     ctx.fillStyle = PALETTE.verdigris;
     ctx.strokeStyle = '#1C3532';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-6, -34, 12, 34);
-    ctx.strokeRect(-6, -34, 12, 34);
+    ctx.lineWidth = 2.4;
+    ctx.fillRect(-8, -44, 16, 44);
+    ctx.strokeRect(-8, -44, 16, 44);
     ctx.fillStyle = PALETTE.enemyLine;
     ctx.beginPath();
-    ctx.arc(0, -36, 5, 0, Math.PI * 2);
+    ctx.arc(0, -47, 7, 0, Math.PI * 2);
     ctx.fill();
   }
 
   ctx.restore();
 }
 
-/**
- * Draws the isometric board tiles, props, structures, and units in back-to-front depth order.
- */
 export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs) {
   const { board } = state;
   const bio = BIOMES[state.palette] || BIOMES.sandstoneNoon;
   const halfW = (ISO.tileW / 2) * cam.scale;
   const halfH = (ISO.tileH / 2) * cam.scale;
 
-  // Pass 1: base board tiles
+  // Pass 1: base tiles
   for (let sum = 0; sum <= board.w + board.h - 2; sum++) {
     for (let x = 0; x < board.w; x++) {
       const y = sum - x;
@@ -296,7 +377,7 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
 
         ctx.fillStyle = '#9C6B3B';
         ctx.strokeStyle = '#523418';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(pos.x, pos.y - halfH * 0.85);
         ctx.lineTo(pos.x + halfW * 0.85, pos.y);
@@ -310,27 +391,19 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
 
       const isTerrace = tile.t === 'terrace';
       const extrude = (isTerrace ? ISO.terraceH + ISO.baseSlabH : ISO.baseSlabH) * cam.scale;
-      const top = isTerrace ? bio.terraceTop : tile.t === 'rubble' ? bio.sandLeft : bio.sandTop;
-      const trim = isTerrace ? PALETTE.terracotta : 'rgba(78, 50, 26, 0.35)';
+      const top = isTerrace ? bio.terraceTop : tile.t === 'rubble' ? '#CE9F66' : bio.sandTop;
+      const trim = isTerrace ? PALETTE.terracotta : 'rgba(72, 44, 20, 0.36)';
       drawIsoPrismBlock(ctx, pos.x, pos.y, halfW, halfH, extrude, top, bio.sandLeft, bio.sandRight, trim);
-
-      if (tile.t === 'rubble') {
-        ctx.fillStyle = PALETTE.sandShadow;
-        ctx.beginPath();
-        ctx.arc(pos.x - 8 * cam.scale, pos.y + 2 * cam.scale, 3.2 * cam.scale, 0, Math.PI * 2);
-        ctx.arc(pos.x + 7 * cam.scale, pos.y - 3 * cam.scale, 2.5 * cam.scale, 0, Math.PI * 2);
-        ctx.arc(pos.x + 2 * cam.scale, pos.y + 5 * cam.scale, 2 * cam.scale, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      drawTileDetails(ctx, tile, x, y, pos, cam.scale);
     }
   }
 
-  // Pass 2: Tactical tile highlights (drawn over ground, under props/units)
+  // Pass 2: Ground tactical overlays
   if (uiState.drawGroundOverlays) {
     uiState.drawGroundOverlays(ctx, cam);
   }
 
-  // Pass 3: Depth-sorted props, structures, and units
+  // Pass 3: Depth-sorted props, structures, and 80-100px hero units
   const drawables = [];
   for (let y = 0; y < board.h; y++) {
     for (let x = 0; x < board.w; x++) {
@@ -359,6 +432,8 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
     });
   }
 
+  const idleFrame = Math.floor(timeMs / 460) % 2;
+
   for (const u of state.units) {
     const ov = animOverrides?.units?.get(u.id);
     if ((u.hp <= 0 || u.alive === false) && !ov?.showDead) continue;
@@ -379,68 +454,78 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
         ctx.save();
         ctx.globalAlpha = alpha;
 
-        // Base ring (blue squad / red choir / pulsing gold selected)
+        // Base ring
         const isSelected = uiState.selectedUnitId === u.id;
-        ctx.lineWidth = (isSelected ? 3 : 2) * cam.scale;
+        ctx.lineWidth = (isSelected ? 3.2 : 2.2) * cam.scale;
         ctx.strokeStyle = isSelected
           ? PALETTE.beamHalo
           : u.side === 'squad'
             ? PALETTE.moveOutline
             : PALETTE.enemyLine;
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y + 2 * cam.scale, 22 * cam.scale, 11 * cam.scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y + 3 * cam.scale, 28 * cam.scale, 14 * cam.scale, 0, 0, Math.PI * 2);
         ctx.stroke();
 
         // Contact shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
         ctx.beginPath();
-        ctx.ellipse(p.x + 2 * cam.scale, p.y + 2 * cam.scale, 16 * cam.scale, 8 * cam.scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x + 2 * cam.scale, p.y + 3 * cam.scale, 21 * cam.scale, 10 * cam.scale, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Bulwark cyan-gold shield aura
+        // Bulwark aura
         if (u.bulwark) {
           ctx.strokeStyle = '#63E0F0';
-          ctx.lineWidth = 2.5 * cam.scale;
+          ctx.lineWidth = 3 * cam.scale;
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y - 22 * cam.scale, 24 * cam.scale, 30 * cam.scale, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.x, p.y - 32 * cam.scale, 30 * cam.scale, 40 * cam.scale, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        // Idle bob + sprite
-        const bob = Math.sin(timeMs * 0.004 + u.x + u.y) * 1.2 * cam.scale;
+        // 2-frame idle bob + large crisp sprite (~85-100px tall)
+        const bob = (idleFrame === 1 ? -1.8 : 0) * cam.scale;
         const sprite = getUnitSprite(u.kind, u.facing);
-        const sw = 68 * unitScale;
-        const sh = 80 * unitScale;
-        ctx.drawImage(sprite, p.x - sw / 2, p.y - sh + 14 * unitScale - jumpY + bob, sw, sh);
+        const sw = 100 * unitScale;
+        const sh = 114 * unitScale;
+        ctx.drawImage(sprite, p.x - sw / 2, p.y - sh + 18 * unitScale - jumpY + bob, sw, sh);
 
-        // Hit flash
         if (ov?.flash) {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y - 24 * cam.scale, 18 * cam.scale, 26 * cam.scale, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.x, p.y - 34 * cam.scale, 24 * cam.scale, 34 * cam.scale, 0, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Compact HP bar above head
-        const barW = 34 * cam.scale;
-        const barH = 5 * cam.scale;
+        // Crisp HP bar above sprite
+        const barW = 44 * cam.scale;
+        const barH = 6 * cam.scale;
         const bx = p.x - barW / 2;
-        const by = p.y - 62 * cam.scale - jumpY;
-        ctx.fillStyle = 'rgba(20, 12, 8, 0.85)';
+        const by = p.y - 84 * cam.scale - jumpY;
+        ctx.fillStyle = 'rgba(20, 12, 8, 0.9)';
         ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
         const pipW = barW / u.maxHp;
         for (let i = 0; i < u.maxHp; i++) {
           ctx.fillStyle = i < u.hp ? (u.side === 'squad' ? '#58D68D' : PALETTE.enemyLine) : '#3B2C22';
-          ctx.fillRect(bx + i * pipW + 0.5, by, Math.max(1, pipW - 1), barH);
+          ctx.fillRect(bx + i * pipW + 0.5, by, Math.max(1.5, pipW - 1), barH);
         }
 
+        // Selected unit name tag ONLY, cleanly above HP bar so it never touches intent chips
         if (isSelected) {
           ctx.font = `700 ${Math.round(12 * cam.scale)}px Georgia, serif`;
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#2B1D14';
-          ctx.fillText(u.name.toUpperCase(), p.x + 1, by - 5 * cam.scale);
+          const tag = u.name.toUpperCase();
+          const tw = ctx.measureText(tag).width + 12 * cam.scale;
+          const th = 16 * cam.scale;
+          const ty = by - 14 * cam.scale;
+          ctx.fillStyle = 'rgba(30, 19, 13, 0.90)';
+          ctx.strokeStyle = PALETTE.beamHalo;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(p.x - tw / 2, ty - th / 2, tw, th, 4 * cam.scale);
+          ctx.fill();
+          ctx.stroke();
           ctx.fillStyle = PALETTE.beamHalo;
-          ctx.fillText(u.name.toUpperCase(), p.x, by - 6 * cam.scale);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tag, p.x, ty + 0.5);
         }
 
         ctx.restore();

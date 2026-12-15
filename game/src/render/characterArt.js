@@ -1,14 +1,14 @@
 /**
- * Procedural vector sprite pre-renderer (2x offscreen canvases) and HUD portraits.
- * Distinct silhouettes per ART_DIRECTION.md.
+ * High-contrast procedural vector sprite pre-renderer (2x offscreen canvases)
+ * and HUD portraits. Hero silhouettes scale to ~85-100px tall on board.
  */
 
 import { PALETTE } from '../config.js';
 
-const SPRITE_W = 104;
-const SPRITE_H = 124;
-const CX = 52;
-const BASE_Y = 100;
+const SPRITE_W = 136;
+const SPRITE_H = 156;
+const CX = 68;
+const BASE_Y = 132;
 
 const spriteCache = new Map();
 
@@ -17,60 +17,70 @@ function drawShieldwright(ctx, flipX) {
   ctx.translate(CX, BASE_Y);
   ctx.scale(flipX ? -1 : 1, 1);
 
-  // Lapis cloak trailing back
+  // Flowing lapis cloak
   ctx.fillStyle = PALETTE.lapis;
-  ctx.strokeStyle = '#182A4F';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#13244A';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.moveTo(-14, -52);
-  ctx.lineTo(-28, -10);
-  ctx.lineTo(-4, -8);
-  ctx.lineTo(2, -48);
+  ctx.moveTo(-16, -66);
+  ctx.lineTo(-34, -10);
+  ctx.lineTo(-6, -7);
+  ctx.lineTo(4, -62);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Boots & torso
-  ctx.fillStyle = '#4B3A2C';
-  ctx.fillRect(-10, -14, 7, 14);
-  ctx.fillRect(2, -14, 7, 14);
-  ctx.fillStyle = '#8B6842';
-  ctx.fillRect(-12, -46, 20, 32);
+  // Greaves & breastplate
+  ctx.fillStyle = '#4B3626';
+  ctx.fillRect(-13, -18, 9, 18);
+  ctx.fillRect(2, -18, 9, 18);
+  ctx.fillStyle = '#9C7448';
+  ctx.strokeStyle = '#332010';
+  ctx.fillRect(-15, -62, 26, 44);
+  ctx.strokeRect(-15, -62, 26, 44);
 
-  // Plumed helm
-  ctx.fillStyle = PALETTE.bronze;
-  ctx.beginPath();
-  ctx.arc(-2, -56, 11, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  // Bronze crested helm + dramatic plume
   ctx.fillStyle = PALETTE.terracotta;
   ctx.beginPath();
-  ctx.moveTo(-4, -67);
-  ctx.quadraticCurveTo(-18, -82, -24, -60);
-  ctx.quadraticCurveTo(-12, -62, -4, -63);
+  ctx.moveTo(-4, -84);
+  ctx.quadraticCurveTo(-24, -106, -32, -74);
+  ctx.quadraticCurveTo(-18, -76, -5, -78);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Tall rectangular bronze tower shield with sun emblem
   ctx.fillStyle = PALETTE.bronze;
-  ctx.strokeStyle = PALETTE.bronzeDark;
-  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.roundRect(4, -60, 22, 54, 4);
+  ctx.arc(-2, -74, 14, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = '#2B1D14';
+  ctx.fillRect(0, -76, 11, 4);
+
+  // Broad tall bronze tower shield with sun emblem
+  ctx.fillStyle = PALETTE.bronze;
+  ctx.strokeStyle = '#3D240E';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(5, -78, 28, 70, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Shield rim bevel
+  ctx.strokeStyle = '#FFE38A';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(9, -74, 20, 62);
+
+  // Sun emblem
   ctx.fillStyle = PALETTE.beamHalo;
   ctx.beginPath();
-  ctx.arc(15, -34, 6, 0, Math.PI * 2);
+  ctx.arc(19, -43, 8, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#FFF5D6';
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(15, -45);
-  ctx.lineTo(15, -23);
-  ctx.moveTo(7, -34);
-  ctx.lineTo(23, -34);
+  ctx.moveTo(19, -57); ctx.lineTo(19, -29);
+  ctx.moveTo(9, -43); ctx.lineTo(29, -43);
   ctx.stroke();
 
   ctx.restore();
@@ -81,55 +91,60 @@ function drawGlasswright(ctx, flipX) {
   ctx.translate(CX, BASE_Y);
   ctx.scale(flipX ? -1 : 1, 1);
 
-  // Backpack rack holding 3 angled teal glass panes
-  ctx.strokeStyle = PALETTE.bronzeDark;
-  ctx.lineWidth = 2.5;
-  ctx.fillStyle = '#57412B';
-  ctx.fillRect(-24, -62, 12, 34);
+  // Backpack timber/bronze rack
+  ctx.fillStyle = '#573D26';
+  ctx.strokeStyle = '#2B1B0E';
+  ctx.lineWidth = 2.4;
+  ctx.fillRect(-30, -82, 16, 46);
+  ctx.strokeRect(-30, -82, 16, 46);
 
+  // 3 angled glowing teal glass panes
   for (let i = 0; i < 3; i++) {
     ctx.save();
-    ctx.translate(-22 - i * 3, -44 - i * 11);
-    ctx.rotate(-0.28 + i * 0.14);
-    ctx.fillStyle = 'rgba(79, 163, 154, 0.85)';
-    ctx.strokeStyle = '#CFF8F3';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-7, -14, 14, 24);
-    ctx.strokeRect(-7, -14, 14, 24);
+    ctx.translate(-26 - i * 4, -56 - i * 14);
+    ctx.rotate(-0.32 + i * 0.14);
+    ctx.fillStyle = 'rgba(79, 163, 154, 0.88)';
+    ctx.strokeStyle = '#D9FFFB';
+    ctx.lineWidth = 2.2;
+    ctx.fillRect(-9, -18, 18, 30);
+    ctx.strokeRect(-9, -18, 18, 30);
     ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-4, -9);
-    ctx.lineTo(4, -2);
+    ctx.moveTo(-5, -12);
+    ctx.lineTo(5, -2);
     ctx.stroke();
     ctx.restore();
   }
 
-  // Slim saffron coat & boots
-  ctx.fillStyle = '#3C2D22';
-  ctx.fillRect(-7, -14, 5, 14);
-  ctx.fillRect(3, -14, 5, 14);
+  // Boots & slim saffron coat
+  ctx.fillStyle = '#3B2B1E';
+  ctx.fillRect(-9, -18, 6, 18);
+  ctx.fillRect(4, -18, 6, 18);
   ctx.fillStyle = PALETTE.saffron;
-  ctx.strokeStyle = '#6E4520';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#5C3918';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(-10, -48);
-  ctx.lineTo(9, -48);
-  ctx.lineTo(12, -13);
-  ctx.lineTo(-12, -13);
+  ctx.moveTo(-12, -62);
+  ctx.lineTo(11, -62);
+  ctx.lineTo(15, -16);
+  ctx.lineTo(-15, -16);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Head & brass goggles
-  ctx.fillStyle = '#E8C39E';
+  // Belt + head + brass goggles
+  ctx.fillStyle = '#5C3918';
+  ctx.fillRect(-13, -36, 26, 5);
+  ctx.fillStyle = '#ECC5A1';
   ctx.beginPath();
-  ctx.arc(0, -58, 9, 0, Math.PI * 2);
+  ctx.arc(0, -75, 11.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#63E0F0';
   ctx.strokeStyle = PALETTE.bronzeDark;
-  ctx.fillRect(-2, -62, 11, 6);
-  ctx.strokeRect(-2, -62, 11, 6);
+  ctx.fillRect(-2, -80, 14, 8);
+  ctx.strokeRect(-2, -80, 14, 8);
 
   ctx.restore();
 }
@@ -139,53 +154,59 @@ function drawHooklancer(ctx, flipX) {
   ctx.translate(CX, BASE_Y);
   ctx.scale(flipX ? -1 : 1, 1);
 
-  // Trailing red scarf
-  ctx.fillStyle = '#D93B2B';
-  ctx.strokeStyle = '#631710';
-  ctx.lineWidth = 2;
+  // Dramatic trailing crimson scarf
+  ctx.fillStyle = '#DE3B2B';
+  ctx.strokeStyle = '#66150E';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(-4, -50);
-  ctx.quadraticCurveTo(-24, -56, -34, -40);
-  ctx.quadraticCurveTo(-18, -42, -6, -40);
+  ctx.moveTo(-4, -64);
+  ctx.quadraticCurveTo(-30, -76, -44, -52);
+  ctx.quadraticCurveTo(-24, -54, -8, -50);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Lean forward stance in white linen
-  ctx.fillStyle = '#3E2F23';
-  ctx.fillRect(-10, -16, 6, 16);
-  ctx.fillRect(6, -16, 6, 16);
+  // Leaning forward athletic stance in white linen
+  ctx.fillStyle = '#3E2E22';
+  ctx.fillRect(-13, -20, 7, 20);
+  ctx.fillRect(8, -20, 7, 20);
   ctx.fillStyle = PALETTE.linen;
-  ctx.strokeStyle = '#6E5A47';
+  ctx.strokeStyle = '#6B5642';
   ctx.beginPath();
-  ctx.moveTo(-6, -48);
-  ctx.lineTo(12, -45);
-  ctx.lineTo(9, -15);
-  ctx.lineTo(-11, -15);
+  ctx.moveTo(-8, -62);
+  ctx.lineTo(15, -58);
+  ctx.lineTo(11, -18);
+  ctx.lineTo(-14, -18);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Head
-  ctx.fillStyle = '#C9986B';
+  // Bronze shoulder guard + head
+  ctx.fillStyle = PALETTE.bronze;
   ctx.beginPath();
-  ctx.arc(4, -57, 9, 0, Math.PI * 2);
+  ctx.arc(10, -56, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#CFA074';
+  ctx.beginPath();
+  ctx.arc(5, -74, 11, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Long diagonal hook-spear longer than body
-  ctx.strokeStyle = PALETTE.bronzeDark;
+  // Long diagonal hook-spear taller than body
+  ctx.strokeStyle = '#4A2C14';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-34, -8);
+  ctx.lineTo(34, -98);
+  ctx.stroke();
+
+  // Curved steel hook blade
+  ctx.strokeStyle = '#F2F7FA';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(-26, -8);
-  ctx.lineTo(28, -78);
-  ctx.stroke();
-  ctx.strokeStyle = '#E8EEF2';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(28, -78);
-  ctx.lineTo(36, -88);
-  ctx.quadraticCurveTo(40, -72, 26, -70);
+  ctx.moveTo(34, -98);
+  ctx.lineTo(44, -110);
+  ctx.quadraticCurveTo(49, -90, 31, -88);
   ctx.stroke();
 
   ctx.restore();
@@ -196,53 +217,58 @@ function drawSunseer(ctx, flipX) {
   ctx.translate(CX, BASE_Y);
   ctx.scale(flipX ? -1 : 1, 1);
 
-  // Flaring white/gold robe
+  // Flaring white & gold robe
   ctx.fillStyle = PALETTE.linen;
-  ctx.strokeStyle = PALETTE.bronze;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = PALETTE.bronzeDark;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(-9, -49);
-  ctx.lineTo(9, -49);
-  ctx.lineTo(18, -4);
-  ctx.lineTo(-18, -4);
+  ctx.moveTo(-11, -64);
+  ctx.lineTo(11, -64);
+  ctx.lineTo(24, -4);
+  ctx.lineTo(-24, -4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Gold sash
+  // Gold stole
   ctx.fillStyle = PALETTE.beamHalo;
   ctx.beginPath();
-  ctx.moveTo(-7, -48);
-  ctx.lineTo(7, -48);
-  ctx.lineTo(11, -12);
-  ctx.lineTo(-3, -12);
+  ctx.moveTo(-8, -63);
+  ctx.lineTo(8, -63);
+  ctx.lineTo(14, -10);
+  ctx.lineTo(-5, -10);
   ctx.closePath();
   ctx.fill();
 
   // Hooded head
-  ctx.fillStyle = '#E6D6B8';
+  ctx.fillStyle = '#EFE1C7';
   ctx.beginPath();
-  ctx.arc(0, -59, 9.5, 0, Math.PI * 2);
+  ctx.arc(0, -76, 12, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = '#2B1D14';
+  ctx.beginPath();
+  ctx.arc(3, -76, 6, -0.7, 0.7);
+  ctx.fill();
 
-  // Staff + glowing round sun-disc halo
+  // Staff + radiant sun-disc halo
   ctx.strokeStyle = PALETTE.bronzeDark;
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(20, -4);
+  ctx.lineTo(20, -82);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255, 180, 50, 0.36)';
+  ctx.beginPath();
+  ctx.arc(20, -96, 21, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = PALETTE.beamHalo;
   ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.moveTo(15, -4);
-  ctx.lineTo(15, -62);
-  ctx.stroke();
-
-  ctx.fillStyle = PALETTE.beamGlow;
-  ctx.beginPath();
-  ctx.arc(15, -72, 16, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = PALETTE.beamHalo;
-  ctx.lineWidth = 3;
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.arc(15, -72, 9, 0, Math.PI * 2);
+  ctx.arc(20, -96, 12, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
@@ -255,44 +281,51 @@ function drawCogHound(ctx, flipX) {
   ctx.scale(flipX ? -1 : 1, 1);
 
   // 4 mechanical legs
-  ctx.strokeStyle = '#3D2714';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#382210';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(-18, -16); ctx.lineTo(-22, 0);
-  ctx.moveTo(-8, -16); ctx.lineTo(-6, 0);
-  ctx.moveTo(10, -16); ctx.lineTo(8, 0);
-  ctx.moveTo(18, -16); ctx.lineTo(24, 0);
+  ctx.moveTo(-24, -22); ctx.lineTo(-30, 0);
+  ctx.moveTo(-10, -22); ctx.lineTo(-8, 0);
+  ctx.moveTo(12, -22); ctx.lineTo(10, 0);
+  ctx.moveTo(24, -22); ctx.lineTo(32, 0);
   ctx.stroke();
 
-  // Gear-tooth spine
+  // Gear-tooth spine ridge
   ctx.fillStyle = PALETTE.bronze;
-  for (let i = -14; i <= 8; i += 8) {
-    ctx.fillRect(i, -34, 5, 7);
+  ctx.strokeStyle = '#2B180A';
+  ctx.lineWidth = 1.8;
+  for (let i = -20; i <= 12; i += 9) {
+    ctx.fillRect(i, -46, 6, 10);
+    ctx.strokeRect(i, -46, 6, 10);
   }
 
-  // Low bronze body
-  ctx.fillStyle = '#6E4520';
-  ctx.strokeStyle = '#2B180A';
-  ctx.lineWidth = 2;
+  // Dark bronze torso
+  ctx.fillStyle = '#6A411E';
+  ctx.strokeStyle = '#281508';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.roundRect(-22, -29, 38, 16, 6);
+  ctx.roundRect(-29, -39, 50, 22, 8);
   ctx.fill();
   ctx.stroke();
 
-  // Angular jaw head + single red eye
-  ctx.fillStyle = '#8B5A2B';
+  // Angular jaw head + glowing red eye
+  ctx.fillStyle = '#8C592B';
   ctx.beginPath();
-  ctx.moveTo(12, -32);
-  ctx.lineTo(30, -24);
-  ctx.lineTo(24, -13);
-  ctx.lineTo(10, -16);
+  ctx.moveTo(16, -43);
+  ctx.lineTo(40, -32);
+  ctx.lineTo(32, -16);
+  ctx.lineTo(14, -20);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = PALETTE.enemyLine;
   ctx.beginPath();
-  ctx.arc(21, -24, 4, 0, Math.PI * 2);
+  ctx.arc(27, -32, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFE1DB';
+  ctx.beginPath();
+  ctx.arc(28, -33, 2, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -303,40 +336,46 @@ function drawLensSentinel(ctx, flipX) {
   ctx.translate(CX, BASE_Y);
   ctx.scale(flipX ? -1 : 1, 1);
 
-  // Tripod legs
-  ctx.strokeStyle = '#31544F';
-  ctx.lineWidth = 4;
+  // Heavy tripod legs
+  ctx.strokeStyle = '#2C4E4A';
+  ctx.lineWidth = 5.5;
   ctx.beginPath();
-  ctx.moveTo(0, -34); ctx.lineTo(-20, 0);
-  ctx.moveTo(0, -34); ctx.lineTo(2, 2);
-  ctx.moveTo(0, -34); ctx.lineTo(20, 0);
+  ctx.moveTo(0, -45); ctx.lineTo(-27, 0);
+  ctx.moveTo(0, -45); ctx.lineTo(2, 3);
+  ctx.moveTo(0, -45); ctx.lineTo(27, 0);
   ctx.stroke();
 
-  // Brass chassis & verdigris collar
+  // Verdigris body collar
   ctx.fillStyle = PALETTE.verdigris;
-  ctx.strokeStyle = '#1E3532';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#1B3330';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.roundRect(-12, -46, 24, 16, 4);
+  ctx.roundRect(-16, -61, 32, 20, 5);
   ctx.fill();
   ctx.stroke();
 
-  // Big round brass lens head + glowing red core
+  // Giant round brass lens head + glowing red iris
   ctx.fillStyle = PALETTE.bronze;
-  ctx.strokeStyle = PALETTE.bronzeDark;
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#3D240E';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(2, -60, 16, 0, Math.PI * 2);
+  ctx.arc(2, -80, 22, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = '#FFE38A';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(4, -80, 16, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.fillStyle = PALETTE.enemyLine;
   ctx.beginPath();
-  ctx.arc(6, -60, 9, 0, Math.PI * 2);
+  ctx.arc(8, -80, 12, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#FFD1C7';
+  ctx.fillStyle = '#FFD5CD';
   ctx.beginPath();
-  ctx.arc(8, -62, 3.5, 0, Math.PI * 2);
+  ctx.arc(11, -83, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -347,47 +386,51 @@ function drawBellGolem(ctx, flipX, isCaptain = false) {
   ctx.translate(CX, BASE_Y);
   ctx.scale(flipX ? -1 : 1, 1);
 
-  // Short sturdy legs + clapper
-  ctx.fillStyle = '#4A311B';
-  ctx.fillRect(-15, -14, 10, 14);
-  ctx.fillRect(5, -14, 10, 14);
+  // Legs + iron clapper
+  ctx.fillStyle = '#452C17';
+  ctx.fillRect(-19, -18, 12, 18);
+  ctx.fillRect(7, -18, 12, 18);
   ctx.fillStyle = PALETTE.terracotta;
   ctx.beginPath();
-  ctx.arc(0, -10, 6, 0, Math.PI * 2);
+  ctx.arc(0, -13, 8, 0, Math.PI * 2);
   ctx.fill();
 
-  // Wide heavy bell body
-  ctx.fillStyle = isCaptain ? '#D9A74A' : '#8A6238';
-  ctx.strokeStyle = '#3B2310';
-  ctx.lineWidth = 2.5;
+  // Wide bell hull
+  ctx.fillStyle = isCaptain ? '#E0AD4B' : '#8A6035';
+  ctx.strokeStyle = '#361F0D';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(-18, -62);
-  ctx.quadraticCurveTo(0, -74, 18, -62);
-  ctx.lineTo(26, -16);
-  ctx.lineTo(-26, -16);
+  ctx.moveTo(-23, -82);
+  ctx.quadraticCurveTo(0, -98, 23, -82);
+  ctx.lineTo(34, -20);
+  ctx.lineTo(-34, -20);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Rust/verdigris band + glowing slit eye
+  // Verdigris band + slit eye
   ctx.fillStyle = isCaptain ? PALETTE.terracotta : PALETTE.verdigris;
-  ctx.fillRect(-20, -34, 40, 6);
+  ctx.fillRect(-27, -45, 54, 8);
   ctx.fillStyle = PALETTE.enemyLine;
-  ctx.fillRect(-9, -51, 18, 5);
+  ctx.fillRect(-12, -68, 24, 6);
 
-  // Hammer arms
+  // Hammer fists
   ctx.fillStyle = PALETTE.bronzeDark;
-  ctx.fillRect(-30, -44, 9, 20);
-  ctx.fillRect(21, -44, 9, 20);
+  ctx.strokeStyle = '#2B180A';
+  ctx.lineWidth = 2;
+  ctx.fillRect(-40, -58, 12, 26);
+  ctx.strokeRect(-40, -58, 12, 26);
+  ctx.fillRect(28, -58, 12, 26);
+  ctx.strokeRect(28, -58, 12, 26);
 
   if (isCaptain) {
     ctx.fillStyle = PALETTE.beamHalo;
     ctx.beginPath();
-    ctx.moveTo(-14, -67);
-    ctx.lineTo(-8, -82);
-    ctx.lineTo(0, -72);
-    ctx.lineTo(8, -82);
-    ctx.lineTo(14, -67);
+    ctx.moveTo(-18, -89);
+    ctx.lineTo(-10, -108);
+    ctx.lineTo(0, -95);
+    ctx.lineTo(10, -108);
+    ctx.lineTo(18, -89);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -398,36 +441,35 @@ function drawBellGolem(ctx, flipX, isCaptain = false) {
 
 function drawSparkMoth(ctx, flipX) {
   ctx.save();
-  ctx.translate(CX, BASE_Y - 18);
+  ctx.translate(CX, BASE_Y - 22);
   ctx.scale(flipX ? -1 : 1, 1);
 
-  // Copper wings
   ctx.fillStyle = '#C46A3F';
   ctx.strokeStyle = '#63E0F0';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.moveTo(0, -40);
-  ctx.quadraticCurveTo(-32, -62, -26, -32);
-  ctx.quadraticCurveTo(-14, -24, 0, -32);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(0, -40);
-  ctx.quadraticCurveTo(32, -62, 26, -32);
-  ctx.quadraticCurveTo(14, -24, 0, -32);
+  ctx.moveTo(0, -54);
+  ctx.quadraticCurveTo(-42, -82, -34, -42);
+  ctx.quadraticCurveTo(-18, -32, 0, -42);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Body + cyan crackle orb
+  ctx.beginPath();
+  ctx.moveTo(0, -54);
+  ctx.quadraticCurveTo(42, -82, 34, -42);
+  ctx.quadraticCurveTo(18, -32, 0, -42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
   ctx.fillStyle = '#52321B';
   ctx.beginPath();
-  ctx.ellipse(0, -36, 7, 15, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -48, 9, 20, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#63E0F0';
   ctx.beginPath();
-  ctx.arc(0, -44, 5, 0, Math.PI * 2);
+  ctx.arc(0, -58, 6.5, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -449,9 +491,6 @@ function drawKind(ctx, kind, facing) {
   }
 }
 
-/**
- * Returns a cached 2x offscreen canvas sprite for (kind, facing).
- */
 export function getUnitSprite(kind, facing = 'S') {
   const flip = facing === 'W' || facing === 'N' ? 'L' : 'R';
   const key = `${kind}:${flip}`;
@@ -467,9 +506,6 @@ export function getUnitSprite(kind, facing = 'S') {
   return c;
 }
 
-/**
- * Draws a 64x64 HUD portrait of a unit kind onto a target canvas.
- */
 export function drawUnitPortrait(canvas, kind) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
@@ -477,11 +513,11 @@ export function drawUnitPortrait(canvas, kind) {
   ctx.clearRect(0, 0, w, h);
 
   const grad = ctx.createRadialGradient(w * 0.4, h * 0.3, 4, w * 0.5, h * 0.5, w * 0.7);
-  grad.addColorStop(0, '#5B4028');
+  grad.addColorStop(0, '#6B4B2E');
   grad.addColorStop(1, '#2B1D14');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
   const sprite = getUnitSprite(kind, 'S');
-  ctx.drawImage(sprite, 12, 16, SPRITE_W * 2 - 24, SPRITE_H * 1.35, 2, 2, w - 4, h - 2);
+  ctx.drawImage(sprite, 16, 18, SPRITE_W * 2 - 32, SPRITE_H * 1.45, 1, 2, w - 2, h - 2);
 }

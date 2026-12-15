@@ -1,5 +1,6 @@
 /**
  * Renders the FORECAST card inside the right panel from combatForecast output.
+ * Uses directional tactical phrasing (never raw grid coordinates).
  */
 
 export function renderForecastPanel(container, forecastResult, invalidReason, activeAbility) {
@@ -78,10 +79,10 @@ export function renderForecastPanel(container, forecastResult, invalidReason, ac
     head.append(nameSpan, hpSpan);
     row.appendChild(head);
 
-    if (ch.pushedTo) {
+    if (ch.displacementText) {
       const pushLine = document.createElement('div');
       pushLine.className = 'forecast-reason';
-      pushLine.textContent = `Pushed → (${ch.pushedTo.x}, ${ch.pushedTo.y})`;
+      pushLine.textContent = ch.displacementText;
       row.appendChild(pushLine);
     }
 
@@ -120,7 +121,6 @@ export function renderForecastPanel(container, forecastResult, invalidReason, ac
     container.appendChild(b);
   }
 
-  // Intent impact preview
   const impTitle = document.createElement('div');
   impTitle.className = 'forecast-subtitle';
   impTitle.textContent = 'NEXT ENEMY PHASE IMPACTS';

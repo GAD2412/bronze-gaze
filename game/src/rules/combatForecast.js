@@ -60,6 +60,21 @@ export function previewIntents(state) {
   };
 }
 
+function describeDisplacement(before, after, action, state) {
+  const dx = after.x - before.x;
+  const dy = after.y - before.y;
+  const dist = Math.abs(dx) + Math.abs(dy);
+  if (dist === 0) return null;
+  if (action.ability === 'swap') return 'Swapped positions';
+  if (action.ability === 'hook') {
+    const actor = state.units.find((u) => u.id === action.unitId);
+    return `Pulled ${dist} tile${dist === 1 ? '' : 's'} toward ${actor?.name || 'Oduya'}`;
+  }
+  if (action.type === 'ability' && action.unitId === before.id) return null;
+  const dirWord = dy < 0 ? 'north' : dx > 0 ? 'east' : dy > 0 ? 'south' : 'west';
+  return `Pushed ${dist} tile${dist === 1 ? '' : 's'} ${dirWord}`;
+}
+
 /**
  * Forecasts any player action by executing applyAction on state (which clones internally)
  * and summarizing unit/structure changes, warnings, and post-action intent impacts.
@@ -127,6 +142,9 @@ export function forecast(state, action) {
         killed: before.hp > 0 && after.hp <= 0,
         fell,
         pushedTo: pushedToByUnit.get(before.id) || null,
+        displacementText: pushedToByUnit.has(before.id) || action.ability === 'swap'
+          ? describeDisplacement(before, after, action, state)
+          : null,
         posAfter: { x: after.x, y: after.y },
         friendlyFire: isFriendlyDmg,
         reasons,

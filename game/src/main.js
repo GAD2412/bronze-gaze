@@ -49,6 +49,7 @@ const ui = {
   showHelp: false,
   intentPreview: null,
   busy: false,
+  animatingEnemyPhase: false,
   drawGroundOverlays: null,
 };
 
@@ -134,7 +135,8 @@ function executeAction(action) {
   ui.activeAbility = null;
   animator.enqueue(res.events, boardSnapshot);
   if (action.type === 'endTurn') {
-    animator.showBanner('ENEMY PHASE', 750);
+    ui.animatingEnemyPhase = true;
+    animator.showBanner('ENEMY PHASE', 650);
   }
   syncDerivedUi();
   return true;
@@ -304,6 +306,10 @@ function renderFrame(dtMs, nowMs) {
   const wasBusy = ui.busy;
   const anim = animator.update(dtMs, state);
   ui.busy = animator.isBusy();
+  if (!ui.busy && ui.animatingEnemyPhase) {
+    ui.animatingEnemyPhase = false;
+    hudDirty = true;
+  }
   if (wasBusy !== ui.busy) hudDirty = true;
 
   drawBackdrop(ctx, w, h, state.palette || 'sandstoneNoon', nowMs);
@@ -323,6 +329,7 @@ if (shotId) {
   const scene = buildShotScene(shotId);
   state = scene.state;
   ui.selectedUnitId = scene.selectedUnitId;
+  ui.animatingEnemyPhase = Boolean(scene.animatingEnemyPhase);
   resize();
   if (scene.activeAbilityId) {
     const unit = state.units.find((u) => u.id === ui.selectedUnitId);
@@ -336,6 +343,8 @@ if (shotId) {
     for (let t = 0; t < shotTime; t += 16) {
       renderFrame(16, t);
     }
+    if (scene.animatingEnemyPhase) ui.animatingEnemyPhase = true;
+    hudDirty = true;
   }
   let paints = 0;
   function paintShot() {

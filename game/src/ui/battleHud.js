@@ -1,12 +1,13 @@
 /**
- * Battle HUD controller: Top bar (mission, TURN ORDER strip, End Turn),
- * Right panel (unit card, abilities, forecast), bottom hint line, and end/help modals.
+ * Battle HUD controller: Top bar (mission, 40px squad portraits + enemy mini-portrait intent chips,
+ * ENEMY PHASE state, End Turn), Right panel (unit card, abilities, forecast), bottom hint, modals.
  */
 
 import { getTurnOrderData } from '../rules/turnOrder.js';
 import { getUnitAbilities } from '../rules/unitAbilities.js';
 import { SQUAD_DEFS } from '../rules/unitRoster.js';
 import { drawUnitPortrait } from '../render/characterArt.js';
+import { circledOrder, intentShortLabel } from '../render/tacticalOverlays.js';
 import { renderForecastPanel } from './forecastPanel.js';
 
 export function createBattleHud(root, handlers) {
@@ -50,65 +51,87 @@ export function createBattleHud(root, handlers) {
   btnEndTurn.addEventListener('click', () => handlers.onEndTurn());
 
   let lastPortraitKey = '';
+  let lastStripKey = '';
 
   function update(state, ui) {
     missionNameEl.textContent = (state.name || 'BRONZE GAZE').toUpperCase();
     const livingChoir = state.units.filter((u) => u.side === 'choir' && u.hp > 0).length;
-    missionObjEl.textContent = `${state.objectiveText || ''} (${livingChoir} remaining)`;
+    missionObjEl.textContent = `${state.objectiveText || ''} (${livingChoir} left)`;
 
     btnFast.classList.toggle('is-active', ui.fastMode);
     btnEndTurn.disabled = ui.busy || state.phase !== 'player';
 
     // TURN ORDER strip
     const strip = getTurnOrderData(state);
-    turnStripEl.innerHTML = '';
+    const phaseLabel = ui.animatingEnemyPhase
+      ? 'ENEMY PHASE'
+      : state.phase === 'player'
+        ? 'YOUR MOVE'
+        : state.phase.toUpperCase();
+    const stripKey = JSON.stringify({
+      turn: strip.turnLabel,
+      phaseLabel,
+      sel: ui.selectedUnit?.id || null,
+      sq: strip.squad.map((s) => `${s.id}:${s.hp}:${s.acted}:${s.alive}`),
+      in: strip.intents.map((i) => `${i.order}:${i.ownerKind}:${i.kind}:${i.damage}:${i.active}`),
+    });
 
-    const turnMeta = document.createElement('span');
-    turnMeta.className = 'turn-meta';
-    turnMeta.textContent = `${strip.turnLabel} · ${state.phase === 'player' ? 'YOUR MOVE' : state.phase.toUpperCase()}`;
-    turnStripEl.appendChild(turnMeta);
+    if (stripKey !== lastStripKey) {
+      lastStripKey = stripKey;
+      turnStripEl.innerHTML = '';
 
-    const sqWrap = document.createElement('div');
-    sqWrap.className = 'strip-group';
-    for (const s of strip.squad) {
-      const chip = document.createElement('button');
-      chip.className = 'strip-unit';
-      if (!s.alive) chip.classList.add('is-dead');
-      if (s.acted) chip.classList.add('is-acted');
-      if (ui.selectedUnit?.id === s.id) chip.classList.add('is-selected');
-      chip.title = `${s.name} (HP ${s.hp}/${s.maxHp})`;
+      const turnMeta = document.createElement('div');
+      turnMeta.className = `turn-meta ${ui.animatingEnemyPhase ? 'is-enemy-phase' : ''}`;
+      turnMeta.innerHTML = `<span>${strip.turnLabel}</span><span>${phaseLabel}</span>`;
+      turnStripEl.appendChild(turnMeta);
 
-      const cvs = document.createElement('canvas');
-      cvs.width = 28;
-      cvs.height = 28;
-      drawUnitPortrait(cvs, s.kind);
-      chip.appendChild(cvs);
+      const sqWrap = document.createElement('div');
+      sqWrap.className = 'strip-group';
+      for (const s of strip.squad) {
+        const chip = document.createElement('button');
+        chip.className = 'strip-unit';
+        if (!s.alive) chip.classList.add('is-dead');
+        if (s.acted) chip.classList.add('is-acted');
+        if (ui.selectedUnit?.id === s.id) chip.classList.add('is-selected');
+        chip.title = `${s.name} (HP ${s.hp}/${s.maxHp})`;
 
-      const lbl = document.createElement('span');
-      lbl.textContent = s.name.slice(0, 3);
-      chip.appendChild(lbl);
+        const cvs = document.createElement('canvas');
+        cvs.width = 40;
+        cvs.height = 40;
+        drawUnitPortrait(cvs, s.kind);
+        chip.appendChild(cvs);
 
-      chip.addEventListener('click', () => handlers.onSelectUnit(s.id));
-      sqWrap.appendChild(chip);
+        chip.addEventListener('click', () => handlers.onSelectUnit(s.id));
+        sqWrap.appendChild(chip);
+      }
+      turnStripEl.appendChild(sqWrap);
+
+      const arrow = document.createElement('span');
+      arrow.className = 'strip-arrow';
+      arrow.textContent = '▸';
+      turnStripEl.appendChild(arrow);
+
+      const enWrap = document.createElement('div');
+      enWrap.className = 'strip-group';
+      for (const intent of strip.intents) {
+        if (!intent.active) continue;
+        const chip = document.createElement('div');
+        chip.className = 'strip-intent';
+        chip.title = `${intent.ownerName}: ${intentShortLabel(intent.kind)} (${intent.damage} dmg)`;
+
+        const mini = document.createElement('canvas');
+        mini.width = 24;
+        mini.height = 24;
+        drawUnitPortrait(mini, intent.ownerKind);
+        chip.appendChild(mini);
+
+        const txt = document.createElement('span');
+        txt.textContent = `${circledOrder(intent.order)} ${intentShortLabel(intent.kind)} ${intent.damage}`;
+        chip.appendChild(txt);
+        enWrap.appendChild(chip);
+      }
+      turnStripEl.appendChild(enWrap);
     }
-    turnStripEl.appendChild(sqWrap);
-
-    const arrow = document.createElement('span');
-    arrow.className = 'strip-arrow';
-    arrow.textContent = '▸';
-    turnStripEl.appendChild(arrow);
-
-    const enWrap = document.createElement('div');
-    enWrap.className = 'strip-group';
-    for (const intent of strip.intents) {
-      if (!intent.active) continue;
-      const chip = document.createElement('div');
-      chip.className = 'strip-intent';
-      chip.title = `${intent.ownerName}: ${intent.kind} (${intent.damage} dmg)`;
-      chip.textContent = `${intent.order}·${intent.damage}`;
-      enWrap.appendChild(chip);
-    }
-    turnStripEl.appendChild(enWrap);
 
     // Right panel: unit card or enemy/intent summary
     const sel = ui.selectedUnit;
@@ -199,14 +222,14 @@ export function createBattleHud(root, handlers) {
         summary.innerHTML = `
           <div class="forecast-unit">
             <div class="forecast-unit-head"><span>${he.name}</span><span class="forecast-hp">HP ${he.hp}/${he.maxHp}</span></div>
-            <div class="forecast-reason">MOV ${he.mov} · Armor ${he.armor}${intent ? ` · Intent #${intent.order}: ${intent.kind} (${intent.damage})` : ''}</div>
+            <div class="forecast-reason">MOV ${he.mov} · Armor ${he.armor}${intent ? ` · ${circledOrder(intent.order)} ${intentShortLabel(intent.kind)} ${intent.damage}` : ''}</div>
           </div>`;
       } else {
         for (const intent of strip.intents) {
           if (!intent.active) continue;
           const row = document.createElement('div');
           row.className = 'threat-row';
-          row.textContent = `#${intent.order} ${intent.ownerName}: ${intent.kind} (${intent.damage} dmg)`;
+          row.textContent = `${circledOrder(intent.order)} ${intent.ownerName}: ${intentShortLabel(intent.kind)} ${intent.damage}`;
           summary.appendChild(row);
         }
       }
@@ -215,12 +238,10 @@ export function createBattleHud(root, handlers) {
 
     renderForecastPanel(forecastCardEl, ui.forecast, ui.invalidReason, ui.activeAbility);
 
-    // Bottom hint line
     hintEl.textContent =
       ui.hintMessage ||
       'Click unit to select · Hover tile for path · [1/2] Ability · [R] Flip mirror · [Z] Undo · [Tab] Next · [Space] End Turn';
 
-    // End / Help modal
     if (state.phase === 'won' || state.phase === 'lost') {
       modalEl.classList.remove('hidden');
       modalBoxEl.innerHTML = `

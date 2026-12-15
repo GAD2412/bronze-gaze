@@ -38,33 +38,33 @@ html, body {
   left: 0;
   right: 0;
   height: 56px;
-  background: rgba(43, 29, 20, 0.92);
+  background: rgba(43, 29, 20, 0.94);
   border-bottom: 1px solid #c9a25a;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px;
-  gap: 12px;
+  padding: 0 10px;
+  gap: 8px;
 }
 
 .top-left {
   display: flex;
   flex-direction: column;
-  min-width: 170px;
-  max-width: 215px;
+  min-width: 148px;
+  max-width: 175px;
 }
 
 .mission-title {
   font-family: Georgia, 'Times New Roman', serif;
   font-weight: 700;
-  font-size: 19px;
-  letter-spacing: 0.08em;
+  font-size: 16px;
+  letter-spacing: 0.06em;
   color: #ffc94d;
   line-height: 1.1;
 }
 
 .mission-obj {
-  font-size: 13px;
+  font-size: 11px;
   color: #cdb892;
   white-space: nowrap;
   overflow: hidden;
@@ -74,37 +74,48 @@ html, body {
 .turn-strip {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   overflow: hidden;
+  flex: 1;
+  justify-content: center;
 }
 
 .turn-meta {
-  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 11px;
   font-weight: 700;
   color: #f7ecd6;
-  letter-spacing: 0.05em;
-  margin-right: 4px;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  margin-right: 2px;
   white-space: nowrap;
+}
+
+.turn-meta.is-enemy-phase span:last-child {
+  color: #ff6b52;
 }
 
 .strip-group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .strip-unit {
   display: flex;
   align-items: center;
-  gap: 4px;
   background: rgba(110, 69, 32, 0.45);
-  border: 1px solid #8c6635;
+  border: 1.5px solid #8c6635;
   border-radius: 4px;
-  color: #f7ecd6;
-  padding: 2px 6px 2px 2px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 1px;
   cursor: pointer;
+}
+
+.strip-unit canvas {
+  display: block;
+  border-radius: 2px;
 }
 
 .strip-unit.is-selected {
@@ -113,28 +124,35 @@ html, body {
 }
 
 .strip-unit.is-acted {
-  opacity: 0.45;
+  opacity: 0.42;
 }
 
 .strip-unit.is-dead {
   opacity: 0.25;
-  text-decoration: line-through;
 }
 
 .strip-arrow {
   color: #c9a25a;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .strip-intent {
-  background: #b3261e;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #9f2019;
   border: 1px solid #ff927a;
-  border-radius: 10px;
-  padding: 2px 7px;
-  font-size: 12px;
-  font-weight: 700;
+  border-radius: 13px;
+  padding: 1px 7px 1px 2px;
+  font-size: 11px;
+  font-weight: 800;
   color: #ffffff;
   white-space: nowrap;
+}
+
+.strip-intent canvas {
+  border-radius: 50%;
+  display: block;
 }
 
 .top-actions {
