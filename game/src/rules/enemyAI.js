@@ -17,18 +17,12 @@ import { keyOf, reachableTiles } from './pathfinding.js';
 import { CHOIR_DEFS } from './unitRoster.js';
 import { traceBeam } from './beamTracer.js';
 import { computeAttackDamage } from './unitAbilities.js';
+import { resolveQueuedIntents } from './enemyIntent.js';
 
 function collectQueuedBeamTiles(state) {
   const tiles = new Set();
-  for (const intent of state.intents) {
-    if (intent.kind !== 'beam' && intent.kind !== 'pylonBeam' && intent.kind !== 'gaze') continue;
-    const owner =
-      state.units.find((u) => u.id === intent.ownerId && u.hp > 0 && u.alive !== false) ||
-      state.structures.find((s) => s.id === intent.ownerId && s.hp > 0);
-    if (!owner) continue;
-    const origin = intent.kind === 'gaze' ? { x: intent.column, y: 0 } : { x: owner.x, y: owner.y };
-    const dir = intent.kind === 'gaze' ? 'S' : intent.dir;
-    const res = traceBeam(state, origin, dir, intent.damage, owner.id, { apply: false });
+  const addSegments = (origin, dir, damage, ownerId) => {
+    const res = traceBeam(state, origin, dir, damage, ownerId, { apply: false });
     for (const ev of res.events) {
       if (ev.e !== 'beamSegment') continue;
       const { dx, dy } = DIRS[ev.dir];
@@ -40,6 +34,22 @@ function collectQueuedBeamTiles(state) {
         tiles.add(keyOf(cx, cy));
       }
     }
+  };
+
+  for (const s of state.structures) {
+    if (s.hp > 0 && s.kind === 'pylon') {
+      addSegments({ x: s.x, y: s.y }, s.dir || 'S', 3, s.id);
+    }
+  }
+  for (const intent of state.intents) {
+    if (intent.kind !== 'beam' && intent.kind !== 'pylonBeam' && intent.kind !== 'gaze') continue;
+    const owner =
+      state.units.find((u) => u.id === intent.ownerId && u.hp > 0 && u.alive !== false) ||
+      state.structures.find((s) => s.id === intent.ownerId && s.hp > 0);
+    if (!owner) continue;
+    const origin = intent.kind === 'gaze' ? { x: intent.column, y: 0 } : { x: owner.x, y: owner.y };
+    const dir = intent.kind === 'gaze' ? 'S' : intent.dir;
+    addSegments(origin, dir, intent.damage, owner.id);
   }
   return tiles;
 }
@@ -151,6 +161,17 @@ function pickBestMoveAndIntent(state, enemy, beamTiles) {
   let best = null;
   let bestHitScore = 0;
 
+  // Exclude targets already killed by earlier queued intents so ranged enemies don't shoot through allies at corpses.
+  let alreadyDead = new Set();
+  if (def.archetype === 'ranged' && state.intents.length > 0) {
+    const sim = structuredClone(state);
+    const evs = [];
+    resolveQueuedIntents(sim, evs);
+    for (const ev of evs) {
+      if (ev.e === 'death') alreadyDead.add(ev.unitId);
+    }
+  }
+
   for (const dest of reachable) {
     const basePen = destinationPenalty(state, dest, beamTiles, isCaptain);
     let bodyguardBonus = 0;
@@ -171,6 +192,7 @@ function pickBestMoveAndIntent(state, enemy, beamTiles) {
           });
           let hitScore = 0;
           for (const h of res.hits) {
+            if (alreadyDead.has(h.targetId)) continue;
             if (h.side === 'squad') hitScore += 6;
             else if (h.kind === 'relay') hitScore += 7;
             else if (h.side === 'choir') hitScore -= 4;
@@ -266,6 +288,75 @@ function pickBestMoveAndIntent(state, enemy, beamTiles) {
         bestApproach = candidate;
       }
     }
+
+    if (bestApproach) {
+      const dest = bestApproach.dest;
+      if (def.archetype === 'ranged') {
+        enemy.x = dest.x;
+        enemy.y = dest.y;
+        let bestDir = null;
+        try {
+          for (const dir of DIR_ORDER) {
+            const res = traceBeam(state, { x: dest.x, y: dest.y }, dir, def.intentDamage, enemy.id, {
+              apply: false,
+            });
+            let net = 0;
+            let choirHits = 0;
+            for (const h of res.hits) {
+              if (alreadyDead.has(h.targetId)) continue;
+              if (h.side === 'squad') net += 6;
+              else if (h.kind === 'relay') net += 7;
+              else if (h.side === 'choir') {
+                net -= 4;
+                choirHits += 1;
+              }
+            }
+            const safeNoChoir = choirHits === 0 ? 1 : 0;
+            const totalHits = res.hits.length;
+            const cand = { dir, net, safeNoChoir, totalHits };
+            if (
+              !bestDir ||
+              (cand.net > 0 || bestDir.net > 0
+                ? cand.net > bestDir.net
+                : cand.safeNoChoir !== bestDir.safeNoChoir
+                  ? cand.safeNoChoir > bestDir.safeNoChoir
+                  : cand.safeNoChoir === 1
+                    ? cand.totalHits < bestDir.totalHits
+                    : cand.net > bestDir.net)
+            ) {
+              bestDir = cand;
+            }
+          }
+        } finally {
+          enemy.x = origX;
+          enemy.y = origY;
+        }
+        if (bestDir) bestApproach.dir = bestDir.dir;
+      } else {
+        // Melee fallback: never aim into a Choir unit or Choir structure; prefer dir toward nearest target.
+        let safeDir = null;
+        let bestTargetDist = Infinity;
+        for (const dir of DIR_ORDER) {
+          const { dx, dy } = DIRS[dir];
+          const tx = dest.x + dx;
+          const ty = dest.y + dy;
+          if (!inBounds(state.board, tx, ty)) continue;
+          const adjUnit = unitAt(state, tx, ty);
+          const adjStruct = structureAt(state, tx, ty);
+          if (adjUnit && adjUnit.id !== enemy.id && adjUnit.side === 'choir') continue;
+          if (adjStruct && (adjStruct.kind === 'pylon' || adjStruct.kind === 'hand' || adjStruct.kind === 'eye')) continue;
+          let minT = Infinity;
+          for (const st of seekTargets) {
+            minT = Math.min(minT, manhattan({ x: tx, y: ty }, st));
+          }
+          if (minT < bestTargetDist) {
+            bestTargetDist = minT;
+            safeDir = dir;
+          }
+        }
+        if (safeDir) bestApproach.dir = safeDir;
+      }
+    }
     best = bestApproach;
   }
 
@@ -287,24 +378,7 @@ export function planEnemyTurn(state, events = []) {
   state.intents = [];
   let nextOrder = 1;
 
-  // Pre-collect fixed Pylon beam lines so enemies avoid standing in static beams.
-  const beamTiles = new Set();
-  for (const s of state.structures) {
-    if (s.hp <= 0 || s.kind !== 'pylon') continue;
-    const res = traceBeam(state, { x: s.x, y: s.y }, s.dir || 'S', 3, s.id, { apply: false });
-    for (const ev of res.events) {
-      if (ev.e !== 'beamSegment') continue;
-      const { dx, dy } = DIRS[ev.dir];
-      let cx = ev.from.x;
-      let cy = ev.from.y;
-      while (cx !== ev.to.x || cy !== ev.to.y) {
-        cx += dx;
-        cy += dy;
-        beamTiles.add(keyOf(cx, cy));
-      }
-    }
-  }
-  for (const k of collectQueuedBeamTiles(state)) beamTiles.add(k);
+  let beamTiles = collectQueuedBeamTiles(state);
 
   for (const unit of state.units) {
     if (unit.side !== 'choir' || unit.hp <= 0 || unit.alive === false) continue;
@@ -340,22 +414,9 @@ export function planEnemyTurn(state, events = []) {
     }
     state.intents.push(intent);
 
-    // Update queued beam lines so subsequent enemies avoid standing in earlier Sentinel beams.
+    // Recompute beam tiles after each beam intent so later enemies avoid lines just queued.
     if (intent.kind === 'beam') {
-      const res = traceBeam(state, { x: unit.x, y: unit.y }, intent.dir, intent.damage, unit.id, {
-        apply: false,
-      });
-      for (const ev of res.events) {
-        if (ev.e !== 'beamSegment') continue;
-        const { dx, dy } = DIRS[ev.dir];
-        let cx = ev.from.x;
-        let cy = ev.from.y;
-        while (cx !== ev.to.x || cy !== ev.to.y) {
-          cx += dx;
-          cy += dy;
-          beamTiles.add(keyOf(cx, cy));
-        }
-      }
+      beamTiles = collectQueuedBeamTiles(state);
     }
   }
 

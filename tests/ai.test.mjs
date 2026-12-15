@@ -5,7 +5,7 @@ import { keyOf, reachableTiles } from '../game/src/rules/pathfinding.js';
 import { planEnemyTurn } from '../game/src/rules/enemyAI.js';
 import { applyAction, cloneState, createBattle } from '../game/src/rules/battleState.js';
 import { ABILITIES } from '../game/src/rules/unitAbilities.js';
-import { forecast } from '../game/src/rules/combatForecast.js';
+import { forecast, previewIntents } from '../game/src/rules/combatForecast.js';
 import { getMission } from '../game/src/campaign/missionMaps.js';
 import { boardFrom } from './fixtures.mjs';
 
@@ -273,5 +273,23 @@ describe('T6 AI Legality & T7 Determinism & M1 Headless Playtest', () => {
     }
 
     assert.equal(greedyState.phase, 'won');
+  });
+
+  it('M2 regression: 10 passive turns on M1 never queue a beam intent hitting only Choir units', () => {
+    let state = createBattle(getMission('m1'));
+    for (let turn = 1; turn <= 10 && state.phase === 'player'; turn++) {
+      const preview = previewIntents(state);
+      for (const intent of state.intents) {
+        if (intent.kind !== 'beam') continue;
+        const beamHits = preview.hits.filter((h) => h.ownerId === intent.ownerId);
+        const onlyChoir = beamHits.length > 0 && beamHits.every((h) => h.targetSide === 'choir');
+        assert.equal(
+          onlyChoir,
+          false,
+          `turn ${turn}: ${intent.ownerId} queued beam (${intent.dir}) hitting only Choir units`,
+        );
+      }
+      state = applyAction(state, { type: 'endTurn' }).state;
+    }
   });
 });
