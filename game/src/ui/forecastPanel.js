@@ -211,6 +211,7 @@ export function summarizeEnemyEvents(events, state) {
     } else if (ev.e === 'phase' && ev.shutterBreak) {
       shutterBreakPhase = ev.phase || 2;
     } else if (ev.e === 'hit' && ev.amount > 0) {
+      if (ev.targetId === 'eye') continue;
       const targetName = resolveName(state, ev.targetId);
       const tag = `${targetName} −${ev.amount}`;
       if (hasGaze && ev.source === 'beam') {

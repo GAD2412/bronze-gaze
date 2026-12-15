@@ -97,8 +97,8 @@ export function buildShotScene(shotId) {
       state,
       events: r.ok ? r.events : [],
       selectedUnitId: 'pell',
-      activeAbilityId: 'sunshot',
-      hoverTile: { x: 5, y: 0 },
+      activeAbilityId: null,
+      hoverTile: null,
       animatingEnemyPhase: true,
     };
   }
@@ -144,13 +144,13 @@ export function buildShotScene(shotId) {
       state,
       events: r.ok ? r.events : [],
       selectedUnitId: 'oduya',
-      activeAbilityId: 'charge',
-      hoverTile: { x: 4, y: 0 },
+      activeAbilityId: null,
+      hoverTile: null,
       animatingEnemyPhase: true,
     };
   }
 
-  if (shotId === 'm2_bridge') {
+  if (shotId === 'bridge_collapse' || shotId === 'm2_bridge') {
     const state = createBattle(getMission('m2'));
     const r = applyAction(state, { type: 'ability', unitId: 'pell', ability: 'sunshot', target: { x: 2, y: 6 } });
     return {
@@ -210,8 +210,8 @@ export function buildShotScene(shotId) {
       state: r.ok ? r.state : state,
       events: r.ok ? r.events : [],
       selectedUnitId: 'ysolde',
-      activeAbilityId: 'bash',
-      hoverTile: { x: 3, y: 4 },
+      activeAbilityId: null,
+      hoverTile: null,
       animatingEnemyPhase: true,
     };
   }
