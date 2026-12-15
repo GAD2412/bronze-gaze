@@ -57,6 +57,58 @@ export function buildShotScene(shotId) {
     };
   }
 
+  if (shotId === 'boss_aim') {
+    // M5 T1-T4 -> Turn 5 Player Phase: Phase 2 cracked Aurex, Pell unmoved at (4,1),
+    // Tamsin placed \ at (4,2), hovering (4,2) forecasts Sunshot bouncing (4,2)\->(6,2)/->(6,0) Eye (HP 10->8).
+    let state = createBattle(getMission('m5'));
+    const go = (a) => {
+      const r = applyAction(state, a);
+      if (r.ok) state = r.state;
+      return r;
+    };
+    go({ type: 'move', unitId: 'ysolde', to: { x: 3, y: 7 } });
+    go({ type: 'ability', unitId: 'ysolde', ability: 'bash', target: { x: 3, y: 8 } });
+    go({ type: 'move', unitId: 'tamsin', to: { x: 0, y: 6 } });
+    go({ type: 'move', unitId: 'pell', to: { x: 6, y: 6 } });
+    go({ type: 'move', unitId: 'oduya', to: { x: 6, y: 5 } });
+    go({ type: 'ability', unitId: 'oduya', ability: 'charge', target: { x: 6, y: 4 } });
+    go({ type: 'endTurn' });
+
+    go({ type: 'move', unitId: 'ysolde', to: { x: 3, y: 5 } });
+    go({ type: 'move', unitId: 'tamsin', to: { x: 0, y: 3 } });
+    go({ type: 'move', unitId: 'oduya', to: { x: 7, y: 2 } });
+    go({ type: 'ability', unitId: 'oduya', ability: 'charge', target: { x: 7, y: 3 } });
+    go({ type: 'move', unitId: 'pell', to: { x: 6, y: 3 } });
+    go({ type: 'endTurn' });
+
+    go({ type: 'move', unitId: 'ysolde', to: { x: 2, y: 3 } });
+    go({ type: 'move', unitId: 'tamsin', to: { x: 2, y: 2 } });
+    go({ type: 'move', unitId: 'pell', to: { x: 7, y: 1 } });
+    go({ type: 'move', unitId: 'oduya', to: { x: 6, y: 1 } });
+    go({ type: 'endTurn' });
+
+    go({ type: 'move', unitId: 'oduya', to: { x: 3, y: 1 } });
+    go({ type: 'move', unitId: 'tamsin', to: { x: 2, y: 1 } });
+    go({ type: 'move', unitId: 'pell', to: { x: 4, y: 1 } });
+    go({ type: 'ability', unitId: 'pell', ability: 'sunshot', target: { x: 4, y: 0 } });
+    go({ type: 'move', unitId: 'ysolde', to: { x: 4, y: 2 } });
+    go({ type: 'ability', unitId: 'ysolde', ability: 'bulwark', target: { x: 4, y: 2 } });
+    go({ type: 'endTurn' });
+
+    go({ type: 'move', unitId: 'ysolde', to: { x: 5, y: 1 } });
+    go({ type: 'move', unitId: 'tamsin', to: { x: 2, y: 2 } });
+    go({ type: 'ability', unitId: 'tamsin', ability: 'setGlass', target: { x: 4, y: 2 }, orient: '\\' });
+    return {
+      screen: 'battle',
+      state,
+      events: [],
+      selectedUnitId: 'pell',
+      activeAbilityId: 'sunshot',
+      hoverTile: { x: 4, y: 2 },
+      animatingEnemyPhase: false,
+    };
+  }
+
   if (shotId === 'boss_gaze') {
     // M5 T1-T4: squad clears/evades Slams, Ysolde reflects col-6 Gaze via (6,2)/ + Bulwark (4,2) back into Eye!
     let state = createBattle(getMission('m5'));

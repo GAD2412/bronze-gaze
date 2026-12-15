@@ -354,15 +354,41 @@ export function drawTopOverlays(ctx, state, cam, ui) {
         const p1 = tileToScreen(ev.from.x, ev.from.y, fromT?.h ?? 0, cam);
         const p2 = tileToScreen(ev.to.x, ev.to.y, toT?.h ?? 0, cam);
         ctx.save();
-        ctx.strokeStyle = PALETTE.beamHalo;
-        ctx.lineWidth = 4.5 * cam.scale;
-        ctx.setLineDash([8, 4]);
+        ctx.strokeStyle = 'rgba(32, 18, 8, 0.55)';
+        ctx.lineWidth = 4.2 * cam.scale;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y + beamYOff);
         ctx.lineTo(p2.x, p2.y + beamYOff);
         ctx.stroke();
+
+        ctx.strokeStyle = '#FFF3A8';
+        ctx.lineWidth = 2.2 * cam.scale;
+        ctx.setLineDash([7, 4]);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y + beamYOff);
+        ctx.lineTo(p2.x, p2.y + beamYOff);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawArrowhead(ctx, p1.x, p1.y + beamYOff, p2.x, p2.y + beamYOff, 5.5 * cam.scale, '#FFF3A8');
         ctx.restore();
       }
+    }
+
+    // Small bright marker at each forecasted reflection / split point
+    for (const ev of ui.forecast.events) {
+      if (ev.e !== 'reflect' && ev.e !== 'split') continue;
+      const t = tileAt(state.board, ev.at.x, ev.at.y);
+      const p = tileToScreen(ev.at.x, ev.at.y, t?.h ?? 0, cam);
+      ctx.save();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#E08A1E';
+      ctx.lineWidth = 2 * cam.scale;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + beamYOff, 5 * cam.scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     for (const ch of ui.forecast.unitChanges) {

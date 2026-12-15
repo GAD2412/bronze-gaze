@@ -98,7 +98,7 @@ export function renderForecastPanel(container, forecastResult, invalidReason, ac
   for (const st of forecastResult.structureChanges) {
     const row = document.createElement('div');
     row.className = 'forecast-unit';
-    row.innerHTML = `<div class="forecast-unit-head"><span>${st.name}</span><span class="forecast-hp">${st.hpBefore} → ${st.hpAfter}${st.destroyed ? ' <span class="badge-lethal">DESTROYED</span>' : ''}</span></div>`;
+    row.innerHTML = `<div class="forecast-unit-head"><span>${st.name}</span><span class="forecast-hp">HP ${st.hpBefore} → ${st.hpAfter}${st.destroyed ? ' <span class="badge-lethal">DESTROYED</span>' : ''}</span></div>`;
     if (st.reasons.length > 0) {
       const rLine = document.createElement('div');
       rLine.className = 'forecast-reason';
