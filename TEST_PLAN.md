@@ -1,6 +1,6 @@
 # BRONZE GAZE — Test Plan
 
-Runner: `node --test tests/` (Node 22, no deps). Tests import `../game/src/rules/*.js`. Fixtures are tiny ASCII
+Runner: `node --test` (Node 22, no deps). Tests import `../game/src/rules/*.js`. Fixtures are tiny ASCII
 boards built with a helper `boardFrom(['..#', '/..'], units)` in `tests/fixtures.mjs`.
 
 ## Unit / rules

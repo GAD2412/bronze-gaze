@@ -1,7 +1,7 @@
 # BRONZE GAZE — Acceptance Criteria (objective, checkable)
 
 ## Gate A — vertical slice (M1–M3)
-- A1 `node --test tests/` passes: all T1–T7 tests green.
+- A1 `node --test` passes: all T1–T7 tests green.
 - A2 Mission 1 opens in Chrome at http://localhost:8080 from `node serve.ts`, no console errors, no network
   requests other than localhost files (DevTools network list).
 - A3 Clicking a squad unit shows move range overlay; hovering a reachable tile draws the path and its cost;

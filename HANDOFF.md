@@ -34,7 +34,7 @@
 1. Read PLAN.md, GAME_DESIGN.md, ARCHITECTURE.md, ACCEPTANCE.md (skim ART_DIRECTION when starting M3).
 2. Remove starter game files (`game/src/*`, starter screenshots) as you replace them; keep main.ts/serve.ts/
    vendor/LICENSE/shots.json (update shots.json).
-3. M1 → M2 with tests (`node --test tests/`), commit after each milestone (`git commit`).
+3. M1 → M2 with tests (`node --test`), commit after each milestone (`git commit`).
 4. M3 vertical slice; check in browser (`node serve.ts`, Claude Browser pane or Playwright) at 1280×800.
 5. M4 baseline submission before 16:45 VN if the fee is paid:
 ```sh
@@ -71,4 +71,4 @@ node cli/makefun.mjs status --competition $S
 | Time VN | Milestone | Commit | Notes |
 |---|---|---|---|
 | 10:20 | M0 planning docs | (this commit) | research + design complete; fee pending |
-| 10:41 | M1 rules core | b04e653 | 8 rules modules + T1-T4 tests (26/26 pass); known defects: none (endTurn spawns/AI/objectives deferred to M2; `node --test tests/*.test.mjs` or `node --test` required by Node 22 vs bare `tests/`) |
+| 10:41 | M1 rules core | b04e653 | 8 rules modules + T1-T4 tests (26/26 pass); known defects: none (endTurn spawns/AI/objectives deferred to M2; `node --test*.test.mjs` or `node --test` required by Node 22 vs bare `tests/`) |

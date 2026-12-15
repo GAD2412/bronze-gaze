@@ -18,7 +18,7 @@ entry fee is already paid. Work in this repository: `/Users/vutruonggiang/tactic
 ## Working protocol — ONE milestone at a time, then STOP
 - Do exactly one milestone (start with **M1**). Do not start the next one.
 - When the milestone is finished:
-  1. Run its tests: `node --test tests/` (all must pass) and anything else ACCEPTANCE lists for it.
+  1. Run its tests: `node --test` (all must pass) and anything else ACCEPTANCE lists for it.
   2. `git add -A && git commit -m "M<n>: <summary>"`.
   3. Append one row to the Log table in `HANDOFF.md` (time VN, milestone, commit sha, notes, known defects).
   4. Print a report: files changed, test output summary (pass/fail counts), which acceptance items you
