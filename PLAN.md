@@ -1,11 +1,11 @@
 # BRONZE GAZE — Implementation Plan
 
-**Hard deadline: 2026-12-15 16:00 UTC = 23:00 Vietnam (VN).** Planning finished ~10:50 VN; ~12 h remain.
+**Hard deadline: 2026-12-15 16:00 UTC = 23:00 Vietnam (VN).** Planning finished ~10:20 VN; ~12.5 h remain.
 Times below are VN. Mandatory = P0. If behind schedule, apply the "scope cut" lines, never skip M8–M10.
 
 | M | Milestone | Target done | Pri | Depends |
 |---|---|---|---|---|
-| M0 | Setup: repo, kit, fee approval, provenance dry-run | 10:50 ✅ (fee pending user) | P0 | – |
+| M0 | Setup: repo, kit, fee approval, provenance dry-run | 10:20 ✅ (fee pending user) | P0 | – |
 | M1 | Rules core: battlefield, pathfinding, roster, abilities, displacement, beamTracer, battleState, forecast + tests | 12:45 | P0 | M0 |
 | M2 | Enemy intents + AI + turn order + objectives (M1 mission playable headless) + tests | 13:45 | P0 | M1 |
 | M3 | Vertical slice render: iso board, procedural units, overlays, HUD, forecast panel, animator, M1 map in browser | 15:15 | P0 | M1–M2 |
