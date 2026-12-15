@@ -72,3 +72,4 @@ node cli/makefun.mjs status --competition $S
 |---|---|---|---|
 | 10:20 | M0 planning docs | (this commit) | research + design complete; fee pending |
 | 10:41 | M1 rules core | b04e653 | 8 rules modules + T1-T4 tests (26/26 pass); known defects: none (endTurn spawns/AI/objectives deferred to M2; `node --test*.test.mjs` or `node --test` required by Node 22 vs bare `tests/`) |
+| 11:30 | M2 intents/AI/turnOrder/M1 map | c0acdef | 4 rules modules + M1 Lens Yard map + T5-T7 + M1 headless tests (34/34 pass); known defects: none (boss phase plan deferred to M6) |
