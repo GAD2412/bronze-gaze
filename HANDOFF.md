@@ -74,3 +74,4 @@ node cli/makefun.mjs status --competition $S
 | 10:41 | M1 rules core | b04e653 | 8 rules modules + T1-T4 tests (26/26 pass); known defects: none (endTurn spawns/AI/objectives deferred to M2; `node --test*.test.mjs` or `node --test` required by Node 22 vs bare `tests/`) |
 | 11:30 | M2 intents/AI/turnOrder/M1 map | c0acdef | 4 rules modules + M1 Lens Yard map + T5-T7 + M1 headless tests (34/34 pass); known defects: none (boss phase plan deferred to M6) |
 | 11:57 | M2 fix: AI friendly-fire | 7361153 | Fixed ranged/melee fallback direction + beamTiles recompute + dead-before-me check; added M2 regression test (35/35 pass) |
+| 12:02 | M3 vertical slice | 49e651e | Iso renderer, procedural sprites, overlays, beamVfx, combatAnimator, HUD, forecastPanel, input, shots, M1 live in Chrome (0 console errors, 0 external requests), screenshots-wip/m3.png |
