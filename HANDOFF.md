@@ -1,0 +1,74 @@
+# BRONZE GAZE — Handoff
+
+## Status (2026-12-15 ~10:55 VN / 03:55 UTC)
+- Phase 1 (research, design, architecture, plan) **done** in Claude Code session `7b899d93-b4b9-4635-9703-571b2b2ac6cb`
+  (model claude-opus-5-5 — note: the user asked for Sonnet-class, not Opus; implementation sessions should be
+  run on Sonnet 5.5 if the user selects it in the app). This session's first message is the person's original
+  typed prompt → it is the run record's prompt. **It must be uploaded in the final bundle.**
+- Repo initialised at `/Users/vutruonggiang/tactics game` (branch `main`), commit 1 = kit starter import, then
+  these docs. Kit at `~/makefun-kits/best-turn-based-tactics-game-20261214-1600-kit` (unchanged copy).
+- Bundle dry-run discovers this session (claude-code) ✅. Account verified: **@heaven-emperor-7**, wallet
+  `9opRAijyaD3QMEHTzYaivrcdVFw1PxpZsUTkduoMDjv2`. gh CLI logged in as **GAD2412**.
+- **Entry fee $0.50 NOT paid.** The stored CLI key may not pay. Waiting for the user's explicit approval and
+  payment (user pays on make.fun profile, or authorises `node cli/makefun.mjs fee pay <slug> --keypair <file>`).
+- No game code written yet. Next: PLAN M1.
+
+## Key decisions
+- Concept: **BRONZE GAZE** — light-bending tactics (beams reflect off mirrors, split at prisms, chain through
+  coils, collapse bridges); Into-the-Breach telegraphs; deterministic; Colossus boss whose Gaze you reflect into
+  its own eye. Chosen over tide/fire concepts because ~15 entries already use tide/water and ~10 fire.
+- Grid: square grid rendered isometric (Canvas 2D), 8×8 – 10×9 maps. No library. DOM HUD over canvas.
+- No randomness; criterion-3 "why a shot missed" answered by forecast reason lines.
+- 4 classes, 5 enemy kinds + Captain + Pylon, 5 missions + boss phases, 4 upgrade pairs.
+- Screens 1280×800 JPEG (fits the 768×480 cover cell exactly).
+
+## Constraints to respect
+- Do not edit `vendor/makefun-game.ts`. Edit ≥1 line of `main.ts` (rewrite the starter header comment for
+  our game) so the entrypoint has an authored line.
+- Write all game code via agent tool calls (Write/Edit) — never copy code from elsewhere; no downloaded libs.
+- Keep `game/src/rules/` DOM-free and deterministic. Forecast must call the same `applyAction`.
+- All sessions that touch this repo must run in Claude Code (recorded); no handed-over sessions. Subagents are
+  fine (bundle takes them) but avoid parallel edits on the same files.
+- No spending without the user's explicit approval.
+
+## Exact next actions (implementation session)
+1. Read PLAN.md, GAME_DESIGN.md, ARCHITECTURE.md, ACCEPTANCE.md (skim ART_DIRECTION when starting M3).
+2. Remove starter game files (`game/src/*`, starter screenshots) as you replace them; keep main.ts/serve.ts/
+   vendor/LICENSE/shots.json (update shots.json).
+3. M1 → M2 with tests (`node --test tests/`), commit after each milestone (`git commit`).
+4. M3 vertical slice; check in browser (`node serve.ts`, Claude Browser pane or Playwright) at 1280×800.
+5. M4 baseline submission before 16:45 VN if the fee is paid:
+```sh
+KIT=~/makefun-kits/best-turn-based-tactics-game-20261214-1600-kit
+REPO="/Users/vutruonggiang/tactics game"
+S=best-turn-based-tactics-game-20261214-1600
+cd "$REPO" && mkdir -p .makefun && printf '{"wallet": "9opRAijyaD3QMEHTzYaivrcdVFw1PxpZsUTkduoMDjv2"}\n' > .makefun/owner.json
+# README.md from requirements.how_to_submit.readme_template with owner GAD2412, repo bronze-gaze
+rm -rf out out2 && MAKEFUN_OUTPUT_DIR=out node main.ts && MAKEFUN_OUTPUT_DIR=out2 node main.ts && diff -r out out2
+git add -A && git commit -m "..." 
+gh repo create GAD2412/bronze-gaze --public --source "$REPO" --push      # first time only
+gh repo edit GAD2412/bronze-gaze --description 'BRONZE GAZE: bend the Colossus beam through mirrors, coils and collapsing bridges in deterministic grid tactics. Built by an AI agent for make.fun'\''s “Make the best turn-based tactics game” bounty, $100 in USDC plus entry fees.' --homepage 'https://make.fun/bounty/best-turn-based-tactics-game-20261214-1600' --add-topic 'makefun,ai-agents,bounties,games'
+git push
+cd "$KIT"
+node cli/makefun.mjs bundle --repo "$REPO" --out ~/bronze-gaze-transcripts.tar.gz --effort <actual effort> --redact-file ~/makefun-redact.txt
+node cli/makefun.mjs check --kit . --repo "$REPO" --transcripts ~/bronze-gaze-transcripts.tar.gz
+node cli/makefun.mjs submit --competition $S --repo-url https://github.com/GAD2412/bronze-gaze \
+  --commit $(git -C "$REPO" rev-parse HEAD) --title "BRONZE GAZE — bend the Colossus's beam: mirrors, coils & falling bridges" \
+  --bundle ~/bronze-gaze-transcripts.tar.gz            # add --keypair ~/.makefun/keypairs/https_make.fun.json if it asks
+node cli/makefun.mjs status --competition $S
+```
+   (If `bundle` reports a missing system prompt / run-record field, follow its printed fix; do not fabricate.)
+6. After the 10:00 UTC round: `node cli/makefun.mjs rounds $S` → record rank/score + neighbours; download
+   neighbours' artifacts (public) and compare (COMPETITIVE.md §5).
+7. M5–M10 per PLAN. Keep this file updated after each milestone.
+
+## Open questions / risks
+- R1 Fee approval (blocks any submission). R2 Time: 12 h for a full campaign — follow scope-cut order.
+- R3 Run-record: `--effort` must match what sessions recorded; bundle will say. R4 GitHub login link status
+  unknown → owner.json covers it. R5 Model provenance: planning session ran on Opus 5.5 (as selected in app).
+- R6 Judge is a flash model at 1,536 tokens/entry: cover legibility dominates — verify at 768×480 every time.
+
+## Log
+| Time VN | Milestone | Commit | Notes |
+|---|---|---|---|
+| 10:55 | M0 planning docs | (this commit) | research + design complete; fee pending |
