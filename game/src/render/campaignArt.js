@@ -1,15 +1,62 @@
 /**
- * Procedural miniature biome illustrations for the 5-mission Campaign Route map.
+ * Mission vignette renderer for the 5-mission Campaign Route cards.
+ * Uses cover-fit crops of the mission backdrops (no extra files), with procedural fallback.
  */
 
 import { getAsset } from './assetLoader.js';
 import { getBustEyeMetrics } from './colossusArt.js';
+
+const MISSION_BACKDROP = {
+  m1: { palette: 'sandstoneNoon', focusY: 0.24, zoom: 0.92 },
+  m2: { palette: 'morningCliff', focusY: 0.32, zoom: 0.85 },
+  m3: { palette: 'verdigrisHall', focusY: 0.30, zoom: 0.85 },
+  m4: { palette: 'sunsetCauseway', focusY: 0.28, zoom: 0.85 },
+  m5: { palette: 'goldenDusk', focusY: 0.35, zoom: 0.85 },
+};
 
 export function drawMissionVignette(canvas, missionId) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
+
+  const spec = MISSION_BACKDROP[missionId] || MISSION_BACKDROP.m1;
+  const bgImg = getAsset('backdrops', spec.palette);
+  if (bgImg) {
+    // Cover-fit crop of the mission backdrop
+    const sw = bgImg.width * spec.zoom;
+    const sh = Math.min(bgImg.height, sw * (h / w));
+    const sx = Math.max(0, (bgImg.width - sw) * 0.5);
+    const sy = Math.max(0, Math.min(bgImg.height - sh, (bgImg.height - sh) * spec.focusY));
+    ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, w, h);
+
+    const shade = ctx.createLinearGradient(0, 0, 0, h);
+    shade.addColorStop(0, 'rgba(18, 10, 5, 0.08)');
+    shade.addColorStop(1, 'rgba(18, 10, 5, 0.34)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, w, h);
+
+    if (missionId === 'm5') {
+      const bossImg = getAsset('boss', 'headP1');
+      if (bossImg) {
+        const dh = h * 0.94;
+        const dw = dh * (bossImg.width / Math.max(1, bossImg.height));
+        const dx = (w - dw) * 0.5;
+        const dy = h * 0.03;
+        ctx.drawImage(bossImg, dx, dy, dw, dh);
+        const { x: ex, y: ey } = getBustEyeMetrics(dx, dy, dw, dh);
+        const eg = ctx.createRadialGradient(ex, ey, 1, ex, ey, 7);
+        eg.addColorStop(0, '#FFFFFF');
+        eg.addColorStop(0.45, '#FFC94D');
+        eg.addColorStop(1, 'rgba(255, 110, 20, 0)');
+        ctx.fillStyle = eg;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    return;
+  }
 
   if (missionId === 'm1') {
     const sky = ctx.createLinearGradient(0, 0, 0, h);
