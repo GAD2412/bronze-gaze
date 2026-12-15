@@ -36,31 +36,67 @@ export function drawBackdrop(ctx, w, h, paletteId = 'sandstoneNoon', timeMs = 0)
   ctx.closePath();
   ctx.fill();
 
-  // Giant broken bronze colossus arm & half-buried shoulder/helm on horizon
+  // Biome landmark silhouette per ART_DIRECTION.md
   ctx.save();
-  ctx.fillStyle = 'rgba(130, 86, 46, 0.42)';
-  ctx.strokeStyle = 'rgba(90, 56, 28, 0.35)';
-  ctx.lineWidth = 2;
-  // Broken giant forearm + gauntleted hand silhouette (left horizon)
-  ctx.beginPath();
-  ctx.moveTo(w * 0.02, h * 0.72);
-  ctx.lineTo(w * 0.06, h * 0.41);
-  ctx.lineTo(w * 0.11, h * 0.38);
-  ctx.lineTo(w * 0.14, h * 0.44);
-  ctx.lineTo(w * 0.11, h * 0.51);
-  ctx.lineTo(w * 0.09, h * 0.72);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  if (paletteId === 'morningCliff') {
+    // M2: Towering cliff faces & distant rope bridge silhouette
+    ctx.fillStyle = 'rgba(70, 92, 102, 0.36)';
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.72);
+    ctx.lineTo(w * 0.08, h * 0.36);
+    ctx.lineTo(w * 0.22, h * 0.42);
+    ctx.lineTo(w * 0.26, h * 0.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(54, 72, 82, 0.48)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.20, h * 0.48);
+    ctx.quadraticCurveTo(w * 0.42, h * 0.58, w * 0.64, h * 0.46);
+    ctx.stroke();
+  } else if (paletteId === 'verdigrisHall') {
+    // M3: Arched gallery windows & hanging brass lamps
+    ctx.fillStyle = 'rgba(134, 212, 198, 0.16)';
+    for (let i = 0; i < 3; i++) {
+      const wx = w * (0.10 + i * 0.20);
+      ctx.beginPath();
+      ctx.roundRect(wx, h * 0.14, 58, 128, [29, 29, 0, 0]);
+      ctx.fill();
+    }
+  } else if (paletteId === 'sunsetCauseway') {
+    // M4: Toppled bronze armor plates & sun horizon
+    ctx.fillStyle = 'rgba(72, 34, 42, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.04, h * 0.74);
+    ctx.lineTo(w * 0.16, h * 0.44);
+    ctx.lineTo(w * 0.26, h * 0.56);
+    ctx.lineTo(w * 0.20, h * 0.76);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    // M1 / M5: Giant broken bronze colossus arm & half-buried crown silhouette
+    ctx.fillStyle = 'rgba(130, 86, 46, 0.42)';
+    ctx.strokeStyle = 'rgba(90, 56, 28, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.02, h * 0.72);
+    ctx.lineTo(w * 0.06, h * 0.41);
+    ctx.lineTo(w * 0.11, h * 0.38);
+    ctx.lineTo(w * 0.14, h * 0.44);
+    ctx.lineTo(w * 0.11, h * 0.51);
+    ctx.lineTo(w * 0.09, h * 0.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Weathered half-buried colossus crown silhouette (mid-left horizon)
-  ctx.beginPath();
-  ctx.moveTo(w * 0.18, h * 0.65);
-  ctx.lineTo(w * 0.22, h * 0.49);
-  ctx.lineTo(w * 0.30, h * 0.47);
-  ctx.lineTo(w * 0.34, h * 0.63);
-  ctx.closePath();
-  ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(w * 0.18, h * 0.65);
+    ctx.lineTo(w * 0.22, h * 0.49);
+    ctx.lineTo(w * 0.30, h * 0.47);
+    ctx.lineTo(w * 0.34, h * 0.63);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.restore();
 
   // Foreground dune sweep

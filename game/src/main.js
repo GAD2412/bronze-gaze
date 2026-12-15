@@ -1,5 +1,5 @@
 /**
- * BRONZE GAZE — Main entry, fixed-step render/animation loop, and battle controller.
+ * BRONZE GAZE — Main entry, fixed-step render/animation loop, scene switching, and battle controller.
  */
 
 import { applyAction, createBattle } from './rules/battleState.js';
@@ -8,6 +8,13 @@ import { getUnitAbilities } from './rules/unitAbilities.js';
 import { forecast, previewIntents } from './rules/combatForecast.js';
 import { unitAt } from './rules/battlefield.js';
 import { getMission } from './campaign/missionMaps.js';
+import {
+  UPGRADE_PAIRS,
+  chooseUpgrade,
+  loadSave,
+  recordVictory,
+  resetSave,
+} from './campaign/campaignProgression.js';
 import { createCamera, fitBoardCamera, updateCamera } from './render/isoProjection.js';
 import { drawBackdrop, drawBattlefield } from './render/battlefieldRenderer.js';
 import { drawGroundOverlays, drawTopOverlays } from './render/tacticalOverlays.js';
@@ -15,6 +22,7 @@ import { drawActiveBeams } from './render/beamVfx.js';
 import { createParticlePool } from './render/particles.js';
 import { createCombatAnimator } from './render/combatAnimator.js';
 import { createBattleHud } from './ui/battleHud.js';
+import { renderCampaignScreen, renderTitleScreen } from './ui/screens.js';
 import { attachInput } from './input.js';
 import { buildShotScene } from './shots.js';
 
@@ -30,7 +38,13 @@ const cam = createCamera();
 const particles = createParticlePool(200);
 const animator = createCombatAnimator(particles, cam);
 
-let state = createBattle(getMission('m1'));
+let save = loadSave();
+let currentScreen = 'title';
+let currentMissionId = 'm1';
+let pendingUpgradeMissionId = null;
+let state = createBattle(getMission('m1'), save.upgrades);
+let hud = null;
+
 const ui = {
   selectedUnitId: 'ysolde',
   selectedUnit: null,
@@ -142,50 +156,107 @@ function executeAction(action) {
   return true;
 }
 
-const hud = createBattleHud(hudRoot, {
-  onSelectUnit(id) {
-    if (animator.isBusy()) return;
-    ui.selectedUnitId = id;
-    ui.activeAbility = null;
-    syncDerivedUi();
-  },
-  onSelectAbility(abilityId) {
-    if (animator.isBusy() || !ui.selectedUnit || ui.selectedUnit.acted) return;
-    if (ui.activeAbility?.id === abilityId) {
+function showTitle() {
+  currentScreen = 'title';
+  hud = null;
+  renderTitleScreen(hudRoot, save, {
+    onOpenCampaign: () => showCampaign(null),
+    onResetCampaign: () => {
+      save = resetSave();
+      showCampaign(null);
+    },
+  });
+}
+
+function showCampaign(upgradeMissionId = null) {
+  currentScreen = 'campaign';
+  pendingUpgradeMissionId = upgradeMissionId;
+  hud = null;
+  renderCampaignScreen(hudRoot, save, pendingUpgradeMissionId, {
+    onStartMission: (missionId) => startMission(missionId),
+    onResetCampaign: () => {
+      save = resetSave();
+      showCampaign(null);
+    },
+    onBackToTitle: () => showTitle(),
+    onChooseUpgrade: (mId, upgradeId) => {
+      save = chooseUpgrade(save, mId, upgradeId);
+      showCampaign(null);
+    },
+  });
+}
+
+function mountBattleHud() {
+  hud = createBattleHud(hudRoot, {
+    onSelectUnit(id) {
+      if (animator.isBusy()) return;
+      ui.selectedUnitId = id;
       ui.activeAbility = null;
-    } else {
-      const abs = getUnitAbilities(state, ui.selectedUnit);
-      ui.activeAbility = abs.find((a) => a.id === abilityId) || null;
-      if (ui.activeAbility?.id === 'bulwark') {
-        ui.hoverTile = { x: ui.selectedUnit.x, y: ui.selectedUnit.y };
+      syncDerivedUi();
+    },
+    onSelectAbility(abilityId) {
+      if (animator.isBusy() || !ui.selectedUnit || ui.selectedUnit.acted) return;
+      if (ui.activeAbility?.id === abilityId) {
+        ui.activeAbility = null;
+      } else {
+        const abs = getUnitAbilities(state, ui.selectedUnit);
+        ui.activeAbility = abs.find((a) => a.id === abilityId) || null;
+        if (ui.activeAbility?.id === 'bulwark') {
+          ui.hoverTile = { x: ui.selectedUnit.x, y: ui.selectedUnit.y };
+        }
       }
-    }
-    syncDerivedUi();
-  },
-  onUndoMove() {
-    if (!ui.selectedUnit) return;
-    executeAction({ type: 'undoMove', unitId: ui.selectedUnit.id });
-  },
-  onEndTurn() {
-    executeAction({ type: 'endTurn' });
-  },
-  onToggleFast() {
-    ui.fastMode = !ui.fastMode;
-    animator.setFastMode(ui.fastMode);
-    hudDirty = true;
-  },
-  onToggleHelp() {
-    ui.showHelp = !ui.showHelp;
-    hudDirty = true;
-  },
-  onRetry() {
-    state = createBattle(getMission('m1'));
-    ui.selectedUnitId = 'ysolde';
-    ui.activeAbility = null;
-    ui.showHelp = false;
-    syncDerivedUi();
-  },
-});
+      syncDerivedUi();
+    },
+    onUndoMove() {
+      if (!ui.selectedUnit) return;
+      executeAction({ type: 'undoMove', unitId: ui.selectedUnit.id });
+    },
+    onEndTurn() {
+      executeAction({ type: 'endTurn' });
+    },
+    onToggleFast() {
+      ui.fastMode = !ui.fastMode;
+      animator.setFastMode(ui.fastMode);
+      hudDirty = true;
+    },
+    onToggleHelp() {
+      ui.showHelp = !ui.showHelp;
+      hudDirty = true;
+    },
+    onOpenCampaign() {
+      if (animator.isBusy()) return;
+      showCampaign(null);
+    },
+    onRetry() {
+      startMission(currentMissionId);
+    },
+    onPostBattle(isWin) {
+      if (isWin) {
+        const mission = getMission(currentMissionId);
+        save = recordVictory(save, currentMissionId, mission.number);
+        const pair = UPGRADE_PAIRS[currentMissionId];
+        const hasChosenFromPair = pair?.options.some((o) => save.upgrades.includes(o.id));
+        showCampaign(pair && !hasChosenFromPair ? currentMissionId : null);
+      } else {
+        showCampaign(null);
+      }
+    },
+  });
+}
+
+function startMission(missionId) {
+  currentMissionId = missionId;
+  currentScreen = 'battle';
+  state = createBattle(getMission(missionId), save.upgrades);
+  ui.selectedUnitId = 'ysolde';
+  ui.activeAbility = null;
+  ui.hoverTile = null;
+  ui.showHelp = false;
+  ui.animatingEnemyPhase = false;
+  mountBattleHud();
+  resize();
+  syncDerivedUi();
+}
 
 ui.drawGroundOverlays = (c, camera) => drawGroundOverlays(c, state, camera, ui);
 
@@ -207,12 +278,13 @@ attachInput(
   () => cam,
   {
     onHoverTile(tile) {
+      if (currentScreen !== 'battle') return;
       ui.hoverTile = tile;
       updateHoverEvaluation();
       hudDirty = true;
     },
     onClickTile(tile) {
-      if (animator.isBusy() || state.phase !== 'player' || !tile) return;
+      if (currentScreen !== 'battle' || animator.isBusy() || state.phase !== 'player' || !tile) return;
 
       if (ui.selectedUnit && ui.activeAbility) {
         const isValid = ui.validTargets.some((t) => t.x === tile.x && t.y === tile.y);
@@ -247,6 +319,7 @@ attachInput(
       }
     },
     onCancel() {
+      if (currentScreen !== 'battle') return;
       if (ui.showHelp) {
         ui.showHelp = false;
         hudDirty = true;
@@ -259,7 +332,7 @@ attachInput(
       }
     },
     onAbilityHotkey(idx) {
-      if (!ui.selectedUnit || ui.selectedUnit.acted || animator.isBusy()) return;
+      if (currentScreen !== 'battle' || !ui.selectedUnit || ui.selectedUnit.acted || animator.isBusy()) return;
       const abs = getUnitAbilities(state, ui.selectedUnit);
       if (abs[idx]) {
         ui.activeAbility = abs[idx];
@@ -267,7 +340,7 @@ attachInput(
       }
     },
     onNextUnit() {
-      if (animator.isBusy()) return;
+      if (currentScreen !== 'battle' || animator.isBusy()) return;
       const squad = state.units.filter((u) => u.side === 'squad' && u.hp > 0 && !u.acted);
       if (squad.length === 0) return;
       const idx = squad.findIndex((u) => u.id === ui.selectedUnitId);
@@ -276,22 +349,27 @@ attachInput(
       syncDerivedUi();
     },
     onRotateMirror() {
+      if (currentScreen !== 'battle') return;
       ui.mirrorOrient = ui.mirrorOrient === '/' ? '\\' : '/';
       updateHoverEvaluation();
       hudDirty = true;
     },
     onUndoMove() {
-      if (ui.selectedUnit) executeAction({ type: 'undoMove', unitId: ui.selectedUnit.id });
+      if (currentScreen === 'battle' && ui.selectedUnit) {
+        executeAction({ type: 'undoMove', unitId: ui.selectedUnit.id });
+      }
     },
     onEndTurn() {
-      if (state.phase === 'player') executeAction({ type: 'endTurn' });
+      if (currentScreen === 'battle' && state.phase === 'player') executeAction({ type: 'endTurn' });
     },
     onToggleFast() {
+      if (currentScreen !== 'battle') return;
       ui.fastMode = !ui.fastMode;
       animator.setFastMode(ui.fastMode);
       hudDirty = true;
     },
     onToggleHelp() {
+      if (currentScreen !== 'battle') return;
       ui.showHelp = !ui.showHelp;
       hudDirty = true;
     },
@@ -303,48 +381,60 @@ function renderFrame(dtMs, nowMs) {
   const h = window.innerHeight;
   updateCamera(cam, dtMs);
   particles.update(dtMs);
-  const wasBusy = ui.busy;
-  const anim = animator.update(dtMs, state);
-  ui.busy = animator.isBusy();
-  if (!ui.busy && ui.animatingEnemyPhase) {
-    ui.animatingEnemyPhase = false;
-    hudDirty = true;
-  }
-  if (wasBusy !== ui.busy) hudDirty = true;
 
   drawBackdrop(ctx, w, h, state.palette || 'sandstoneNoon', nowMs);
-  drawBattlefield(ctx, state, cam, anim, ui, nowMs);
-  drawTopOverlays(ctx, state, cam, ui);
-  drawActiveBeams(ctx, state, cam, anim.activeBeams, anim.activeArcs, nowMs);
-  particles.draw(ctx);
-  animator.drawPopupsAndBanner(ctx, w, h);
 
-  if (hudDirty) {
-    hud.update(state, ui);
-    hudDirty = false;
+  if (currentScreen === 'battle') {
+    const wasBusy = ui.busy;
+    const anim = animator.update(dtMs, state);
+    ui.busy = animator.isBusy();
+    if (!ui.busy && ui.animatingEnemyPhase) {
+      ui.animatingEnemyPhase = false;
+      hudDirty = true;
+    }
+    if (wasBusy !== ui.busy) hudDirty = true;
+
+    drawBattlefield(ctx, state, cam, anim, ui, nowMs);
+    drawTopOverlays(ctx, state, cam, ui);
+    drawActiveBeams(ctx, state, cam, anim.activeBeams, anim.activeArcs, nowMs);
+    particles.draw(ctx);
+    animator.drawPopupsAndBanner(ctx, w, h);
+
+    if (hudDirty && hud) {
+      hud.update(state, ui);
+      hudDirty = false;
+    }
   }
 }
 
 if (shotId) {
   const scene = buildShotScene(shotId);
   state = scene.state;
-  ui.selectedUnitId = scene.selectedUnitId;
-  ui.animatingEnemyPhase = Boolean(scene.animatingEnemyPhase);
-  resize();
-  if (scene.activeAbilityId) {
-    const unit = state.units.find((u) => u.id === ui.selectedUnitId);
-    const abs = unit ? getUnitAbilities(state, unit) : [];
-    ui.activeAbility = abs.find((a) => a.id === scene.activeAbilityId) || null;
-  }
-  ui.hoverTile = scene.hoverTile;
-  syncDerivedUi();
-  if (scene.events.length > 0) {
-    animator.enqueue(scene.events, state.board);
-    for (let t = 0; t < shotTime; t += 16) {
-      renderFrame(16, t);
+  if (scene.screen === 'campaign') {
+    save = scene.save;
+    resize();
+    showCampaign(scene.pendingUpgradeMissionId);
+  } else {
+    currentScreen = 'battle';
+    mountBattleHud();
+    ui.selectedUnitId = scene.selectedUnitId;
+    ui.animatingEnemyPhase = Boolean(scene.animatingEnemyPhase);
+    resize();
+    if (scene.activeAbilityId) {
+      const unit = state.units.find((u) => u.id === ui.selectedUnitId);
+      const abs = unit ? getUnitAbilities(state, unit) : [];
+      ui.activeAbility = abs.find((a) => a.id === scene.activeAbilityId) || null;
     }
-    if (scene.animatingEnemyPhase) ui.animatingEnemyPhase = true;
-    hudDirty = true;
+    ui.hoverTile = scene.hoverTile;
+    syncDerivedUi();
+    if (scene.events.length > 0) {
+      animator.enqueue(scene.events, state.board);
+      for (let t = 0; t < shotTime; t += 16) {
+        renderFrame(16, t);
+      }
+      if (scene.animatingEnemyPhase) ui.animatingEnemyPhase = true;
+      hudDirty = true;
+    }
   }
   let paints = 0;
   function paintShot() {
@@ -356,7 +446,7 @@ if (shotId) {
   requestAnimationFrame(paintShot);
 } else {
   resize();
-  syncDerivedUi();
+  showTitle();
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(50, now - last);

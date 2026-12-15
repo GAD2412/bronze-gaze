@@ -7,13 +7,58 @@ import { applyAction, createBattle } from './rules/battleState.js';
 import { getMission } from './campaign/missionMaps.js';
 
 /**
- * Runs a real action trace and returns initial state + UI selection/hover + optional queued events to advance to tMs.
+ * Runs a real action trace and returns scene configuration + events to advance to tMs.
  */
 export function buildShotScene(shotId) {
+  if (shotId === 'campaign') {
+    return {
+      screen: 'campaign',
+      save: {
+        version: 1,
+        unlocked: 3,
+        completed: ['m1', 'm2'],
+        upgrades: ['heavyBash'],
+        seenIntro: true,
+      },
+      pendingUpgradeMissionId: 'm2',
+      state: createBattle(getMission('m2')),
+      events: [],
+    };
+  }
+
+  if (shotId === 'm2_bridge') {
+    const state = createBattle(getMission('m2'));
+    // Pell fires Sunshot North on Turn 1 across (2,3)-(2,2) bridges while e3 stands on (2,3) -> bridge collapses & e3 falls!
+    const r = applyAction(state, { type: 'ability', unitId: 'pell', ability: 'sunshot', target: { x: 2, y: 6 } });
+    return {
+      screen: 'battle',
+      state: r.ok ? r.state : state,
+      events: r.ok ? r.events : [],
+      selectedUnitId: 'pell',
+      activeAbilityId: null,
+      hoverTile: null,
+      animatingEnemyPhase: false,
+    };
+  }
+
+  if (shotId === 'm3_coil') {
+    const state = createBattle(getMission('m3'));
+    // Pell starts at (4,8), coils at (4,5),(4,4),(4,3) -> Sunshot North hits (4,5) coil triggering 3-coil chain!
+    const r = applyAction(state, { type: 'ability', unitId: 'pell', ability: 'sunshot', target: { x: 4, y: 7 } });
+    return {
+      screen: 'battle',
+      state: r.ok ? r.state : state,
+      events: r.ok ? r.events : [],
+      selectedUnitId: 'pell',
+      activeAbilityId: null,
+      hoverTile: null,
+      animatingEnemyPhase: false,
+    };
+  }
+
   let state = createBattle(getMission('m1'));
 
   if (shotId === 'cover' || shotId === 'm3_beam') {
-    // Tamsin moves clear and flips (1,5) to '/'; Pell fires Sunshot North into '/' bending East across row 5 to hit e1 and e2!
     let r = applyAction(state, { type: 'move', unitId: 'tamsin', to: { x: 0, y: 6 } });
     if (r.ok) state = r.state;
     r = applyAction(state, { type: 'ability', unitId: 'tamsin', ability: 'turnGlass', target: { x: 1, y: 5 } });
@@ -22,6 +67,7 @@ export function buildShotScene(shotId) {
     if (r.ok) state = r.state;
     r = applyAction(state, { type: 'ability', unitId: 'pell', ability: 'sunshot', target: { x: 1, y: 6 } });
     return {
+      screen: 'battle',
       state,
       events: r.ok ? r.events : [],
       selectedUnitId: 'ysolde',
@@ -32,13 +78,13 @@ export function buildShotScene(shotId) {
   }
 
   if (shotId === 'enemy_phase') {
-    // Ysolde steps into Sentinel #3's beam lane and raises Bulwark, then End Turn resolves enemy phase mid-reflection!
     let r = applyAction(state, { type: 'move', unitId: 'ysolde', to: { x: 3, y: 5 } });
     if (r.ok) state = r.state;
     r = applyAction(state, { type: 'ability', unitId: 'ysolde', ability: 'bulwark', target: { x: 3, y: 5 } });
     if (r.ok) state = r.state;
     r = applyAction(state, { type: 'endTurn' });
     return {
+      screen: 'battle',
       state,
       events: r.ok ? r.events : [],
       selectedUnitId: 'ysolde',
@@ -48,13 +94,14 @@ export function buildShotScene(shotId) {
     };
   }
 
-  // Default ('hook' / 'm3'): Hook + forecast planning view with ranges, numbered intents, and bent beam telegraphs
+  // Default ('hook'): Hook + forecast planning view on M1
   let r = applyAction(state, { type: 'ability', unitId: 'tamsin', ability: 'turnGlass', target: { x: 1, y: 5 } });
   if (r.ok) state = r.state;
   r = applyAction(state, { type: 'move', unitId: 'oduya', to: { x: 7, y: 5 } });
   if (r.ok) state = r.state;
 
   return {
+    screen: 'battle',
     state,
     events: [],
     selectedUnitId: 'oduya',

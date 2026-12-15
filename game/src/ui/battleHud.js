@@ -19,6 +19,7 @@ export function createBattleHud(root, handlers) {
       </div>
       <div class="turn-strip" id="hud-turn-strip"></div>
       <div class="top-actions">
+        <button class="btn-subtle" id="btn-campaign" title="Campaign Map">Map</button>
         <button class="btn-subtle" id="btn-fast" title="Toggle fast animations [F]">Fast [F]</button>
         <button class="btn-subtle" id="btn-help" title="Controls & Rules [H]">Help [H]</button>
         <button class="btn-gold" id="btn-end-turn">End Turn</button>
@@ -40,12 +41,14 @@ export function createBattleHud(root, handlers) {
   const unitCardEl = root.querySelector('#hud-unit-card');
   const forecastCardEl = root.querySelector('#hud-forecast-card');
   const hintEl = root.querySelector('#hud-hint');
+  const btnCampaign = root.querySelector('#btn-campaign');
   const btnFast = root.querySelector('#btn-fast');
   const btnHelp = root.querySelector('#btn-help');
   const btnEndTurn = root.querySelector('#btn-end-turn');
   const modalEl = root.querySelector('#hud-modal');
   const modalBoxEl = root.querySelector('#hud-modal-box');
 
+  btnCampaign.addEventListener('click', () => handlers.onOpenCampaign());
   btnFast.addEventListener('click', () => handlers.onToggleFast());
   btnHelp.addEventListener('click', () => handlers.onToggleHelp());
   btnEndTurn.addEventListener('click', () => handlers.onEndTurn());
@@ -55,8 +58,22 @@ export function createBattleHud(root, handlers) {
 
   function update(state, ui) {
     missionNameEl.textContent = (state.name || 'BRONZE GAZE').toUpperCase();
-    const livingChoir = state.units.filter((u) => u.side === 'choir' && u.hp > 0).length;
-    missionObjEl.textContent = `${state.objectiveText || ''} (${livingChoir} left)`;
+    let progress = '';
+    if (state.objective === 'eliminate') {
+      const left = state.units.filter((u) => u.side === 'choir' && u.hp > 0).length;
+      progress = `(${left} left)`;
+    } else if (state.objective === 'defendRelays') {
+      const alive = state.structures.filter((s) => s.kind === 'relay' && s.hp > 0).length;
+      const total = state.structures.filter((s) => s.kind === 'relay').length;
+      progress = `(Relays ${alive}/${total})`;
+    } else if (state.objective === 'destroyPylons') {
+      const left = state.structures.filter((s) => s.kind === 'pylon' && s.hp > 0).length;
+      progress = `(${left} Pylons left)`;
+    } else if (state.objective === 'killCaptain') {
+      const cap = state.units.find((u) => u.kind === 'bellCaptain');
+      progress = cap ? `(Captain HP ${cap.hp}/${cap.maxHp})` : '';
+    }
+    missionObjEl.textContent = `${state.objectiveText || ''} ${progress}`.trim();
 
     btnFast.classList.toggle('is-active', ui.fastMode);
     btnEndTurn.disabled = ui.busy || state.phase !== 'player';
@@ -113,8 +130,9 @@ export function createBattleHud(root, handlers) {
 
       const enWrap = document.createElement('div');
       enWrap.className = 'strip-group';
-      for (const intent of strip.intents) {
-        if (!intent.active) continue;
+      const activeIntents = strip.intents.filter((i) => i.active);
+      const compactIntents = activeIntents.length >= 6;
+      for (const intent of activeIntents) {
         const chip = document.createElement('div');
         chip.className = 'strip-intent';
         chip.title = `${intent.ownerName}: ${intentShortLabel(intent.kind)} (${intent.damage} dmg)`;
@@ -126,7 +144,8 @@ export function createBattleHud(root, handlers) {
         chip.appendChild(mini);
 
         const txt = document.createElement('span');
-        txt.textContent = `${circledOrder(intent.order)} ${intentShortLabel(intent.kind)} ${intent.damage}`;
+        const label = compactIntents ? '' : ` ${intentShortLabel(intent.kind)}`;
+        txt.textContent = `${circledOrder(intent.order)}${label} ${intent.damage}`;
         chip.appendChild(txt);
         enWrap.appendChild(chip);
       }
@@ -244,16 +263,19 @@ export function createBattleHud(root, handlers) {
 
     if (state.phase === 'won' || state.phase === 'lost') {
       modalEl.classList.remove('hidden');
+      const isWin = state.phase === 'won';
       modalBoxEl.innerHTML = `
-        <h2 class="modal-title ${state.phase === 'won' ? 'is-win' : 'is-loss'}">
-          ${state.phase === 'won' ? 'VICTORY' : 'DEFEAT'}
+        <h2 class="modal-title ${isWin ? 'is-win' : 'is-loss'}">
+          ${isWin ? 'VICTORY' : 'DEFEAT'}
         </h2>
         <p class="modal-text">${state.objectiveReason || ''} (Turn ${state.turn})</p>
         <div class="modal-actions">
-          <button class="btn-gold" id="btn-retry">Retry Mission</button>
+          <button class="btn-subtle" id="btn-retry">Retry Mission</button>
+          <button class="btn-gold" id="btn-win-campaign">${isWin ? 'Continue Expedition' : 'Campaign Map'}</button>
         </div>
       `;
       modalBoxEl.querySelector('#btn-retry').addEventListener('click', () => handlers.onRetry());
+      modalBoxEl.querySelector('#btn-win-campaign').addEventListener('click', () => handlers.onPostBattle(isWin));
     } else if (ui.showHelp) {
       modalEl.classList.remove('hidden');
       modalBoxEl.innerHTML = `
