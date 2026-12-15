@@ -385,19 +385,44 @@ function drawIsoPrismBlock(
   ctx.closePath();
   ctx.fill();
 
-  // Thick cliff rock strata & masonry course seams on outer board edges
-  if (isEdgeCliff && extrudeH > 18) {
+  // Thick cliff rock strata, vertical ashlar joints, & ground contact base on outer board edges
+  if (isEdgeCliff && extrudeH > 16) {
     ctx.save();
-    for (const frac of [0.24, 0.50, 0.74]) {
+    for (const frac of [0.28, 0.56, 0.82]) {
       const dy = extrudeH * frac;
-      ctx.strokeStyle = frac === 0.50 ? 'rgba(24, 13, 6, 0.5)' : 'rgba(255, 226, 174, 0.24)';
-      ctx.lineWidth = frac === 0.50 ? 2.4 : 1.5;
+      ctx.strokeStyle = frac === 0.56 ? 'rgba(20, 10, 4, 0.55)' : 'rgba(255, 224, 170, 0.18)';
+      ctx.lineWidth = frac === 0.56 ? 2.2 : 1.3;
       ctx.beginPath();
       ctx.moveTo(cx - halfW + 1, cy + dy);
       ctx.lineTo(cx, cy + halfH + dy);
       ctx.lineTo(cx + halfW - 1, cy + dy);
       ctx.stroke();
     }
+    // Weathered stone block joints on front-left & front-right faces
+    ctx.strokeStyle = 'rgba(20, 10, 4, 0.42)';
+    ctx.lineWidth = 1.2;
+    for (const jf of [0.35, 0.7]) {
+      const lx = cx - halfW + halfW * jf;
+      const ly = cy + halfH * jf;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx, ly + extrudeH * 0.56);
+      ctx.stroke();
+      const rx = cx + halfW * jf;
+      const ry = cy + halfH * (1 - jf);
+      ctx.beginPath();
+      ctx.moveTo(rx, ry + extrudeH * 0.56);
+      ctx.lineTo(rx, ry + extrudeH);
+      ctx.stroke();
+    }
+    // Dark base ground-contact rim
+    ctx.strokeStyle = 'rgba(12, 6, 3, 0.65)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - halfW, cy + extrudeH);
+    ctx.lineTo(cx, cy + halfH + extrudeH);
+    ctx.lineTo(cx + halfW, cy + extrudeH);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -711,24 +736,61 @@ function drawBoardEnvironmentBase(ctx, board, cam, paletteId, timeMs) {
 
   ctx.save();
 
-  // Grounding perimeter blend: soft drop shadow + dark clearing rim (removes floating slab cake look)
+  // Grounding perimeter blend: directional cast shadow + sandstone plinth apron so board never floats
   const hasRasterTiles = Boolean(getAsset('tiles', 'sand1'));
   if (hasRasterTiles) {
+    const skirtDrop = 24 * s;
+    // Broad soft contact shadow on the clearing backdrop (sun upper-left -> shadow lower-right)
     ctx.save();
-    ctx.shadowColor = paletteId === 'morningCliff' ? 'rgba(8, 14, 20, 0.72)' : 'rgba(20, 10, 4, 0.62)';
-    ctx.shadowBlur = 24 * s;
-    ctx.shadowOffsetY = 12 * s;
-    ctx.fillStyle = 'rgba(18, 10, 5, 0.42)';
-    ctx.strokeStyle = 'rgba(32, 18, 8, 0.55)';
-    ctx.lineWidth = 5 * s;
+    ctx.shadowColor = paletteId === 'morningCliff' ? 'rgba(6, 12, 18, 0.78)' : 'rgba(16, 8, 3, 0.68)';
+    ctx.shadowBlur = 28 * s;
+    ctx.shadowOffsetX = 12 * s;
+    ctx.shadowOffsetY = 20 * s;
+    ctx.fillStyle = paletteId === 'morningCliff' ? 'rgba(10, 18, 24, 0.40)' : 'rgba(18, 10, 4, 0.46)';
     ctx.beginPath();
-    ctx.moveTo(vTop.x, vTop.y);
-    ctx.lineTo(vRight.x, vRight.y);
-    ctx.lineTo(vBot.x, vBot.y + 8 * s);
-    ctx.lineTo(vLeft.x, vLeft.y);
+    ctx.moveTo(vTop.x, vTop.y + 4 * s);
+    ctx.lineTo(vRight.x + 2 * s, vRight.y + skirtDrop * 0.75);
+    ctx.lineTo(vBot.x + 4 * s, vBot.y + skirtDrop + 10 * s);
+    ctx.lineTo(vLeft.x - 2 * s, vLeft.y + skirtDrop * 0.75);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
+    ctx.restore();
+
+    // Soft stepped sandstone plinth rim hugging solid temple/hall arenas (skipped on open canyon chasm)
+    if (paletteId !== 'morningCliff') {
+      const plinthL = paletteId === 'verdigrisHall' ? '#2A433E' : paletteId === 'sunsetCauseway' ? '#563024' : '#734B26';
+      const plinthR = paletteId === 'verdigrisHall' ? '#192A27' : paletteId === 'sunsetCauseway' ? '#381C14' : '#4C2F16';
+      const plinthTop = paletteId === 'verdigrisHall' ? '#395751' : paletteId === 'sunsetCauseway' ? '#6D3E30' : '#8A5E34';
+      const out = 11 * s;
+      const base = skirtDrop + 2 * s;
+      const thick = 11 * s;
+      ctx.fillStyle = plinthTop;
+      ctx.beginPath();
+      ctx.moveTo(vLeft.x - out, vLeft.y + base * 0.85);
+      ctx.lineTo(vBot.x, vBot.y + base + out * 0.5);
+      ctx.lineTo(vRight.x + out, vRight.y + base * 0.85);
+      ctx.lineTo(vBot.x, vBot.y + base - 4 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = plinthL;
+      ctx.beginPath();
+      ctx.moveTo(vLeft.x - out, vLeft.y + base * 0.85);
+      ctx.lineTo(vBot.x, vBot.y + base + out * 0.5);
+      ctx.lineTo(vBot.x, vBot.y + base + out * 0.5 + thick);
+      ctx.lineTo(vLeft.x - out, vLeft.y + base * 0.85 + thick);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = plinthR;
+      ctx.beginPath();
+      ctx.moveTo(vBot.x, vBot.y + base + out * 0.5);
+      ctx.lineTo(vRight.x + out, vRight.y + base * 0.85);
+      ctx.lineTo(vRight.x + out, vRight.y + base * 0.85 + thick);
+      ctx.lineTo(vBot.x, vBot.y + base + out * 0.5 + thick);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
     return;
   }
@@ -1071,11 +1133,18 @@ export function drawBattlefield(ctx, state, cam, animOverrides, uiState, timeMs)
       }
 
       const isTerrace = renderType === 'terrace';
+      const isOuterEdge = x === board.w - 1 || y === board.h - 1;
       const variantKey = `sand${(((x * 37 + y * 91 + x * y * 13) & 0x7fffffff) % 3) + 1}`;
       const tileTex = getAsset('tiles', variantKey);
       if (tileTex) {
-        const extrude = (isTerrace ? ISO.terraceH + 6 : 8) * cam.scale;
-        drawIsoPrismBlock(ctx, pos.x, pos.y, halfW, halfH, extrude, isTerrace ? bio.terraceTop : bio.sandTop, bio.sandLeft, bio.sandRight, 'rgba(54, 32, 14, 0.45)', false, isTerrace);
+        const extrude = (isTerrace ? ISO.terraceH + (isOuterEdge ? 22 : 10) : (isOuterEdge ? 24 : 9)) * cam.scale;
+        const sideL = isOuterEdge
+          ? (state.palette === 'verdigrisHall' ? '#36524C' : state.palette === 'morningCliff' ? '#5A4A3C' : state.palette === 'sunsetCauseway' ? '#6D3E2F' : '#7D532B')
+          : bio.sandLeft;
+        const sideR = isOuterEdge
+          ? (state.palette === 'verdigrisHall' ? '#203531' : state.palette === 'morningCliff' ? '#3B2F25' : state.palette === 'sunsetCauseway' ? '#49251B' : '#523418')
+          : bio.sandRight;
+        drawIsoPrismBlock(ctx, pos.x, pos.y, halfW, halfH, extrude, isTerrace ? bio.terraceTop : bio.sandTop, sideL, sideR, 'rgba(54, 32, 14, 0.45)', isOuterEdge, isTerrace);
         ctx.drawImage(tileTex, pos.x - halfW, pos.y - halfH, halfW * 2, halfH * 2);
         if (isTerrace) {
           ctx.fillStyle = 'rgba(255, 240, 190, 0.22)';
