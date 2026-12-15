@@ -1,53 +1,72 @@
-// Keyboard and pointer input. Held keys give a steering direction; one-shot presses (start or
-// restart, pause) are queued as bit flags and taken once by the loop, so a press between two
-// frames is never lost and never counted twice.
+/**
+ * Mouse-to-isometric-tile picking and tactical keyboard bindings.
+ */
 
-export const ACTION_CONFIRM = 1;
-export const ACTION_PAUSE = 2;
+import { screenToTile } from './render/isoProjection.js';
 
-const LEFT = new Set(['ArrowLeft', 'KeyA']);
-const RIGHT = new Set(['ArrowRight', 'KeyD']);
-const CONFIRM = new Set(['Space', 'Enter']);
-const PAUSE = new Set(['KeyP', 'Escape']);
+export function attachInput(canvas, getBoard, getCam, handlers) {
+  let lastTileKey = '';
 
-export function createInput(target) {
-  let left = false;
-  let right = false;
-  let actions = 0;
+  function tileFromPointer(e) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    return screenToTile(sx, sy, getBoard(), getCam());
+  }
 
-  window.addEventListener('keydown', (event) => {
-    if (LEFT.has(event.code)) left = true;
-    else if (RIGHT.has(event.code)) right = true;
-    else if (CONFIRM.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_CONFIRM;
-    } else if (PAUSE.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_PAUSE;
-    } else return;
-    event.preventDefault();
-  });
-  window.addEventListener('keyup', (event) => {
-    if (LEFT.has(event.code)) left = false;
-    else if (RIGHT.has(event.code)) right = false;
-  });
-  // A key released while the tab is hidden never sends keyup: let go of everything on blur.
-  window.addEventListener('blur', () => {
-    left = false;
-    right = false;
-  });
-  target.addEventListener('pointerdown', () => {
-    actions |= ACTION_CONFIRM;
-  });
+  function onMouseMove(e) {
+    const tile = tileFromPointer(e);
+    const key = tile ? `${tile.x},${tile.y}` : 'none';
+    if (key !== lastTileKey) {
+      lastTileKey = key;
+      handlers.onHoverTile(tile);
+    }
+  }
 
-  return {
-    /** -1 for left, 1 for right, 0 for neither or both. */
-    direction() {
-      return (right ? 1 : 0) - (left ? 1 : 0);
-    },
-    /** The one-shot presses since the last call, as ACTION_* flags. */
-    takeActions() {
-      const taken = actions;
-      actions = 0;
-      return taken;
-    },
+  function onClick(e) {
+    if (e.button !== 0) return;
+    const tile = tileFromPointer(e);
+    handlers.onClickTile(tile);
+  }
+
+  function onContextMenu(e) {
+    e.preventDefault();
+    handlers.onCancel();
+  }
+
+  function onKeyDown(e) {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    const k = e.key;
+    if (k === '1') handlers.onAbilityHotkey(0);
+    else if (k === '2') handlers.onAbilityHotkey(1);
+    else if (k === 'Tab') {
+      e.preventDefault();
+      handlers.onNextUnit();
+    } else if (k === 'r' || k === 'R') {
+      handlers.onRotateMirror();
+    } else if (k === 'z' || k === 'Z') {
+      handlers.onUndoMove();
+    } else if (k === ' ' || k === 'Enter') {
+      e.preventDefault();
+      handlers.onEndTurn();
+    } else if (k === 'Escape') {
+      handlers.onCancel();
+    } else if (k === 'f' || k === 'F') {
+      handlers.onToggleFast();
+    } else if (k === 'h' || k === 'H') {
+      handlers.onToggleHelp();
+    }
+  }
+
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('click', onClick);
+  canvas.addEventListener('contextmenu', onContextMenu);
+  window.addEventListener('keydown', onKeyDown);
+
+  return () => {
+    canvas.removeEventListener('mousemove', onMouseMove);
+    canvas.removeEventListener('click', onClick);
+    canvas.removeEventListener('contextmenu', onContextMenu);
+    window.removeEventListener('keydown', onKeyDown);
   };
 }

@@ -1,0 +1,256 @@
+/**
+ * Battle HUD controller: Top bar (mission, TURN ORDER strip, End Turn),
+ * Right panel (unit card, abilities, forecast), bottom hint line, and end/help modals.
+ */
+
+import { getTurnOrderData } from '../rules/turnOrder.js';
+import { getUnitAbilities } from '../rules/unitAbilities.js';
+import { SQUAD_DEFS } from '../rules/unitRoster.js';
+import { drawUnitPortrait } from '../render/characterArt.js';
+import { renderForecastPanel } from './forecastPanel.js';
+
+export function createBattleHud(root, handlers) {
+  root.innerHTML = `
+    <header class="top-bar">
+      <div class="top-left">
+        <div class="mission-title" id="hud-mission-name"></div>
+        <div class="mission-obj" id="hud-mission-obj"></div>
+      </div>
+      <div class="turn-strip" id="hud-turn-strip"></div>
+      <div class="top-actions">
+        <button class="btn-subtle" id="btn-fast" title="Toggle fast animations [F]">Fast [F]</button>
+        <button class="btn-subtle" id="btn-help" title="Controls & Rules [H]">Help [H]</button>
+        <button class="btn-gold" id="btn-end-turn">End Turn</button>
+      </div>
+    </header>
+    <aside class="right-panel">
+      <section class="unit-card" id="hud-unit-card"></section>
+      <section class="forecast-card" id="hud-forecast-card"></section>
+    </aside>
+    <footer class="bottom-bar" id="hud-hint"></footer>
+    <div class="modal-backdrop hidden" id="hud-modal">
+      <div class="modal-box" id="hud-modal-box"></div>
+    </div>
+  `;
+
+  const missionNameEl = root.querySelector('#hud-mission-name');
+  const missionObjEl = root.querySelector('#hud-mission-obj');
+  const turnStripEl = root.querySelector('#hud-turn-strip');
+  const unitCardEl = root.querySelector('#hud-unit-card');
+  const forecastCardEl = root.querySelector('#hud-forecast-card');
+  const hintEl = root.querySelector('#hud-hint');
+  const btnFast = root.querySelector('#btn-fast');
+  const btnHelp = root.querySelector('#btn-help');
+  const btnEndTurn = root.querySelector('#btn-end-turn');
+  const modalEl = root.querySelector('#hud-modal');
+  const modalBoxEl = root.querySelector('#hud-modal-box');
+
+  btnFast.addEventListener('click', () => handlers.onToggleFast());
+  btnHelp.addEventListener('click', () => handlers.onToggleHelp());
+  btnEndTurn.addEventListener('click', () => handlers.onEndTurn());
+
+  let lastPortraitKey = '';
+
+  function update(state, ui) {
+    missionNameEl.textContent = (state.name || 'BRONZE GAZE').toUpperCase();
+    const livingChoir = state.units.filter((u) => u.side === 'choir' && u.hp > 0).length;
+    missionObjEl.textContent = `${state.objectiveText || ''} (${livingChoir} remaining)`;
+
+    btnFast.classList.toggle('is-active', ui.fastMode);
+    btnEndTurn.disabled = ui.busy || state.phase !== 'player';
+
+    // TURN ORDER strip
+    const strip = getTurnOrderData(state);
+    turnStripEl.innerHTML = '';
+
+    const turnMeta = document.createElement('span');
+    turnMeta.className = 'turn-meta';
+    turnMeta.textContent = `${strip.turnLabel} · ${state.phase === 'player' ? 'YOUR MOVE' : state.phase.toUpperCase()}`;
+    turnStripEl.appendChild(turnMeta);
+
+    const sqWrap = document.createElement('div');
+    sqWrap.className = 'strip-group';
+    for (const s of strip.squad) {
+      const chip = document.createElement('button');
+      chip.className = 'strip-unit';
+      if (!s.alive) chip.classList.add('is-dead');
+      if (s.acted) chip.classList.add('is-acted');
+      if (ui.selectedUnit?.id === s.id) chip.classList.add('is-selected');
+      chip.title = `${s.name} (HP ${s.hp}/${s.maxHp})`;
+
+      const cvs = document.createElement('canvas');
+      cvs.width = 28;
+      cvs.height = 28;
+      drawUnitPortrait(cvs, s.kind);
+      chip.appendChild(cvs);
+
+      const lbl = document.createElement('span');
+      lbl.textContent = s.name.slice(0, 3);
+      chip.appendChild(lbl);
+
+      chip.addEventListener('click', () => handlers.onSelectUnit(s.id));
+      sqWrap.appendChild(chip);
+    }
+    turnStripEl.appendChild(sqWrap);
+
+    const arrow = document.createElement('span');
+    arrow.className = 'strip-arrow';
+    arrow.textContent = '▸';
+    turnStripEl.appendChild(arrow);
+
+    const enWrap = document.createElement('div');
+    enWrap.className = 'strip-group';
+    for (const intent of strip.intents) {
+      if (!intent.active) continue;
+      const chip = document.createElement('div');
+      chip.className = 'strip-intent';
+      chip.title = `${intent.ownerName}: ${intent.kind} (${intent.damage} dmg)`;
+      chip.textContent = `${intent.order}·${intent.damage}`;
+      enWrap.appendChild(chip);
+    }
+    turnStripEl.appendChild(enWrap);
+
+    // Right panel: unit card or enemy/intent summary
+    const sel = ui.selectedUnit;
+    if (sel && sel.hp > 0) {
+      const def = SQUAD_DEFS[sel.kind];
+      const portraitKey = `${sel.id}:${sel.hp}:${sel.moved}:${sel.acted}:${sel.bulwark}:${sel.charges?.setGlass ?? ''}:${ui.activeAbility?.id || ''}:${ui.mirrorOrient}:${ui.busy}:${state.phase}`;
+      if (portraitKey !== lastPortraitKey) {
+        lastPortraitKey = portraitKey;
+        unitCardEl.innerHTML = '';
+
+        const header = document.createElement('div');
+        header.className = 'unit-header';
+        const portraitCvs = document.createElement('canvas');
+        portraitCvs.width = 64;
+        portraitCvs.height = 64;
+        portraitCvs.className = 'unit-portrait';
+        drawUnitPortrait(portraitCvs, sel.kind);
+
+        const info = document.createElement('div');
+        info.className = 'unit-info';
+        const title = document.createElement('div');
+        title.className = 'unit-name';
+        title.textContent = sel.name;
+        const sub = document.createElement('div');
+        sub.className = 'unit-class';
+        sub.textContent = `${def?.title || sel.kind} · MOV ${sel.mov}`;
+
+        const pips = document.createElement('div');
+        pips.className = 'hp-pips';
+        for (let i = 0; i < sel.maxHp; i++) {
+          const pip = document.createElement('span');
+          pip.className = `hp-pip ${i < sel.hp ? 'filled' : 'empty'}`;
+          pips.appendChild(pip);
+        }
+        const hpNum = document.createElement('span');
+        hpNum.className = 'hp-num';
+        hpNum.textContent = `${sel.hp}/${sel.maxHp}`;
+        pips.appendChild(hpNum);
+
+        info.append(title, sub, pips);
+        if (sel.bulwark) {
+          const b = document.createElement('span');
+          b.className = 'status-badge';
+          b.textContent = 'BULWARK UP';
+          info.appendChild(b);
+        }
+        header.append(portraitCvs, info);
+        unitCardEl.appendChild(header);
+
+        const abList = document.createElement('div');
+        abList.className = 'ability-list';
+        for (const ab of getUnitAbilities(state, sel)) {
+          const btn = document.createElement('button');
+          btn.className = 'ability-btn';
+          if (ui.activeAbility?.id === ab.id) btn.classList.add('is-active');
+          const noCharges = ab.id === 'setGlass' && (sel.charges?.setGlass ?? 0) <= 0;
+          btn.disabled = sel.acted || ui.busy || noCharges;
+
+          const extra =
+            ab.id === 'setGlass'
+              ? ` (${sel.charges?.setGlass ?? 0} left · [${ui.mirrorOrient}])`
+              : '';
+          btn.innerHTML = `
+            <div class="ab-head"><span>[${ab.hotkey}] ${ab.name}${extra}</span></div>
+            <div class="ab-desc">${ab.description}</div>
+          `;
+          btn.addEventListener('click', () => handlers.onSelectAbility(ab.id));
+          abList.appendChild(btn);
+        }
+
+        const undoBtn = document.createElement('button');
+        undoBtn.className = 'btn-subtle btn-undo';
+        undoBtn.textContent = 'Undo Move [Z]';
+        undoBtn.disabled = !sel.moved || sel.acted || ui.busy;
+        undoBtn.addEventListener('click', () => handlers.onUndoMove());
+        abList.appendChild(undoBtn);
+
+        unitCardEl.appendChild(abList);
+      }
+    } else {
+      unitCardEl.innerHTML = `<div class="panel-title">SQUAD & THREATS</div>`;
+      lastPortraitKey = '';
+      const summary = document.createElement('div');
+      summary.className = 'threat-list';
+      if (ui.hoveredEnemy) {
+        const he = ui.hoveredEnemy;
+        const intent = state.intents.find((i) => i.ownerId === he.id);
+        summary.innerHTML = `
+          <div class="forecast-unit">
+            <div class="forecast-unit-head"><span>${he.name}</span><span class="forecast-hp">HP ${he.hp}/${he.maxHp}</span></div>
+            <div class="forecast-reason">MOV ${he.mov} · Armor ${he.armor}${intent ? ` · Intent #${intent.order}: ${intent.kind} (${intent.damage})` : ''}</div>
+          </div>`;
+      } else {
+        for (const intent of strip.intents) {
+          if (!intent.active) continue;
+          const row = document.createElement('div');
+          row.className = 'threat-row';
+          row.textContent = `#${intent.order} ${intent.ownerName}: ${intent.kind} (${intent.damage} dmg)`;
+          summary.appendChild(row);
+        }
+      }
+      unitCardEl.appendChild(summary);
+    }
+
+    renderForecastPanel(forecastCardEl, ui.forecast, ui.invalidReason, ui.activeAbility);
+
+    // Bottom hint line
+    hintEl.textContent =
+      ui.hintMessage ||
+      'Click unit to select · Hover tile for path · [1/2] Ability · [R] Flip mirror · [Z] Undo · [Tab] Next · [Space] End Turn';
+
+    // End / Help modal
+    if (state.phase === 'won' || state.phase === 'lost') {
+      modalEl.classList.remove('hidden');
+      modalBoxEl.innerHTML = `
+        <h2 class="modal-title ${state.phase === 'won' ? 'is-win' : 'is-loss'}">
+          ${state.phase === 'won' ? 'VICTORY' : 'DEFEAT'}
+        </h2>
+        <p class="modal-text">${state.objectiveReason || ''} (Turn ${state.turn})</p>
+        <div class="modal-actions">
+          <button class="btn-gold" id="btn-retry">Retry Mission</button>
+        </div>
+      `;
+      modalBoxEl.querySelector('#btn-retry').addEventListener('click', () => handlers.onRetry());
+    } else if (ui.showHelp) {
+      modalEl.classList.remove('hidden');
+      modalBoxEl.innerHTML = `
+        <h2 class="modal-title">BRONZE GAZE — CONTROLS & LIGHT RULES</h2>
+        <ul class="help-list">
+          <li><strong>Beams</strong> pierce units, ignore armor, reflect off <code>/</code> and <code>\\</code> mirrors, split at prisms, trigger coils (2 dmg to 4 neighbours), and collapse bridges after resolution.</li>
+          <li><strong>Turn Order:</strong> Move once + Act once per squad unit. <code>Z</code> undoes move before acting. <code>Space</code>/<code>Enter</code> ends turn.</li>
+          <li><strong>Keys:</strong> <code>Tab</code> next unit · <code>1 / 2</code> abilities · <code>R</code> rotate Set Glass · <code>F</code> fast animations · <code>Esc</code>/Right-click cancel.</li>
+        </ul>
+        <div class="modal-actions">
+          <button class="btn-gold" id="btn-close-help">Close [H / Esc]</button>
+        </div>
+      `;
+      modalBoxEl.querySelector('#btn-close-help').addEventListener('click', () => handlers.onToggleHelp());
+    } else {
+      modalEl.classList.add('hidden');
+    }
+  }
+
+  return { update };
+}

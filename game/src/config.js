@@ -1,61 +1,133 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
+/**
+ * Visual palette, isometric geometry, timings, and typography constants.
+ */
 
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
+export const PALETTE = Object.freeze({
+  sandLight: '#F0DDB4',
+  sandMid: '#D9B77E',
+  sandShadow: '#9C7448',
+  terracotta: '#C46A3F',
+  bronze: '#C08A3E',
+  bronzeDark: '#6E4520',
+  verdigris: '#4FA39A',
+  beamCore: '#FFFFFF',
+  beamHalo: '#FFC94D',
+  beamGlow: 'rgba(255, 159, 46, 0.25)',
+  lapis: '#2F6FD6',
+  saffron: '#F2B233',
+  linen: '#F4EFE6',
+  enemyLine: '#FF4B2E',
+  enemyFill: 'rgba(255, 75, 46, 0.22)',
+  enemyChip: '#B3261E',
+  moveOutline: '#63E0F0',
+  moveFill: 'rgba(99, 224, 240, 0.14)',
+  attackOutline: '#FFB547',
+  uiPanel: 'rgba(43, 29, 20, 0.92)',
+  uiBorder: '#C9A25A',
+  uiText: '#F7ECD6',
+  uiMuted: '#CDB892',
+});
 
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
-export const STEP = 1 / 60;
+export const BIOMES = Object.freeze({
+  sandstoneNoon: Object.freeze({
+    skyTop: '#F3DFB9',
+    skyMid: '#E8C58E',
+    skyBottom: '#D2A66E',
+    duneBack: '#C89B65',
+    duneFront: '#B68550',
+    sandTop: '#F0DDB4',
+    sandLeft: '#D9B77E',
+    sandRight: '#9C7448',
+    terraceTop: '#F6E5C0',
+    chasmTop: '#3A281E',
+    chasmDeep: '#1E140E',
+    mist: 'rgba(240, 221, 180, 0.18)',
+  }),
+  morningCliff: Object.freeze({
+    skyTop: '#D9E5E8',
+    skyMid: '#C6D4D7',
+    skyBottom: '#AEBEBE',
+    duneBack: '#8FA2A5',
+    duneFront: '#7D8E8C',
+    sandTop: '#E2D8C3',
+    sandLeft: '#C4B79C',
+    sandRight: '#8E8068',
+    terraceTop: '#ECE4D2',
+    chasmTop: '#324856',
+    chasmDeep: '#1B2933',
+    mist: 'rgba(159, 196, 216, 0.34)',
+  }),
+  verdigrisHall: Object.freeze({
+    skyTop: '#234441',
+    skyMid: '#2F5C57',
+    skyBottom: '#203B38',
+    duneBack: '#1B3330',
+    duneFront: '#162A28',
+    sandTop: '#D6CAA8',
+    sandLeft: '#AE9E78',
+    sandRight: '#786B4E',
+    terraceTop: '#E3D8B8',
+    chasmTop: '#152524',
+    chasmDeep: '#0B1414',
+    mist: 'rgba(79, 163, 154, 0.25)',
+  }),
+  sunsetCauseway: Object.freeze({
+    skyTop: '#5B3E7A',
+    skyMid: '#B9645B',
+    skyBottom: '#F08A4B',
+    duneBack: '#84494E',
+    duneFront: '#6A383E',
+    sandTop: '#E6BD8E',
+    sandLeft: '#C18B5B',
+    sandRight: '#855336',
+    terraceTop: '#F0CA9E',
+    chasmTop: '#331D2E',
+    chasmDeep: '#1B0E18',
+    mist: 'rgba(240, 138, 75, 0.22)',
+  }),
+  goldenDusk: Object.freeze({
+    skyTop: '#4A2B26',
+    skyMid: '#9B5733',
+    skyBottom: '#E09A48',
+    duneBack: '#7A4329',
+    duneFront: '#5E311E',
+    sandTop: '#ECCB91',
+    sandLeft: '#C99853',
+    sandRight: '#8B5E2A',
+    terraceTop: '#F5DA9F',
+    chasmTop: '#2B1612',
+    chasmDeep: '#140907',
+    mist: 'rgba(255, 201, 77, 0.20)',
+  }),
+});
 
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
-};
+export const ISO = Object.freeze({
+  tileW: 72,
+  tileH: 36,
+  terraceH: 18,
+  baseSlabH: 14,
+});
 
-export const LIVES = 3;
+export const TIMINGS = Object.freeze({
+  movePerTile: 90,
+  bashWindup: 120,
+  bashStrike: 60,
+  bashRecoil: 180,
+  chargePerTile: 50,
+  hookExtend: 150,
+  hookYank: 200,
+  beamCharge: 180,
+  beamPerSeg: 65,
+  beamLinger: 320,
+  coilStep: 90,
+  bridgeCollapse: 380,
+  fall: 340,
+  hitFlash: 140,
+  death: 280,
+  gazeCharge: 550,
+  shutterBreak: 900,
+  bannerDuration: 1200,
+  fastScale: 0.35,
+});
 
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
-};
-
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
-};
-
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
-
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
-
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
-};
-
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+export const SAVE_KEY = 'bronzegaze.save.v1';
