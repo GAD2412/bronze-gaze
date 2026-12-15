@@ -9,8 +9,7 @@
   these docs. Kit at `~/makefun-kits/best-turn-based-tactics-game-20261214-1600-kit` (unchanged copy).
 - Bundle dry-run discovers this session (claude-code) ✅. Account verified: **@heaven-emperor-7**, wallet
   `9opRAijyaD3QMEHTzYaivrcdVFw1PxpZsUTkduoMDjv2`. gh CLI logged in as **GAD2412**.
-- **Entry fee $0.50 NOT paid.** The stored CLI key may not pay. Waiting for the user's explicit approval and
-  payment (user pays on make.fun profile, or authorises `node cli/makefun.mjs fee pay <slug> --keypair <file>`).
+- **Entry fee $0.50 PAID** (verified `fee show`: You: paid, 10:34 VN).
 - No game code written yet. Next: PLAN M1.
 
 ## Key decisions
