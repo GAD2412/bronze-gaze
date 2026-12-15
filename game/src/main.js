@@ -24,6 +24,7 @@ import { createParticlePool } from './render/particles.js';
 import { createCombatAnimator } from './render/combatAnimator.js';
 import { createAudio } from './audio.js';
 import { createBattleHud } from './ui/battleHud.js';
+import { summarizeEnemyEvents } from './ui/forecastPanel.js';
 import { renderCampaignScreen, renderTitleScreen, renderVictoryScreen } from './ui/screens.js';
 import { attachInput } from './input.js';
 import { buildShotScene } from './shots.js';
@@ -70,6 +71,7 @@ const ui = {
   intentPreview: null,
   busy: false,
   animatingEnemyPhase: false,
+  enemyPhaseSummary: [],
   drawGroundOverlays: null,
 };
 
@@ -79,7 +81,8 @@ function syncDerivedUi() {
   ui.selectedUnit =
     state.units.find((u) => u.id === ui.selectedUnitId && u.hp > 0 && u.alive !== false) || null;
 
-  if (ui.selectedUnit && ui.selectedUnit.side === 'squad' && state.phase === 'player') {
+  const isEnemyPhase = Boolean(ui.animatingEnemyPhase || state.phase === 'enemy');
+  if (!isEnemyPhase && ui.selectedUnit && ui.selectedUnit.side === 'squad' && state.phase === 'player') {
     ui.reachable =
       !ui.selectedUnit.moved && !ui.selectedUnit.acted
         ? reachableTiles(state, ui.selectedUnit)
@@ -88,11 +91,12 @@ function syncDerivedUi() {
     ui.reachable = null;
   }
 
-  if (ui.selectedUnit && ui.activeAbility) {
+  if (!isEnemyPhase && ui.selectedUnit && ui.activeAbility) {
     const abs = getUnitAbilities(state, ui.selectedUnit);
     ui.activeAbility = abs.find((a) => a.id === ui.activeAbility.id) || null;
     ui.validTargets = ui.activeAbility ? ui.activeAbility.validTargets(state, ui.selectedUnit) : [];
   } else {
+    if (isEnemyPhase) ui.activeAbility = null;
     ui.validTargets = [];
   }
 
@@ -107,6 +111,11 @@ function updateHoverEvaluation() {
   ui.forecast = null;
   ui.invalidReason = null;
   ui.hoveredEnemy = null;
+
+  if (ui.animatingEnemyPhase || state.phase === 'enemy') {
+    ui.hintMessage = '';
+    return;
+  }
 
   if (!ui.hoverTile) return;
   const { x, y } = ui.hoverTile;
@@ -157,6 +166,8 @@ function executeAction(action) {
   animator.enqueue(res.events, boardSnapshot);
   if (action.type === 'endTurn') {
     ui.animatingEnemyPhase = true;
+    ui.enemyPhaseSummary = summarizeEnemyEvents(res.events, state);
+    ui.hintMessage = '';
     animator.showBanner('ENEMY PHASE', 650);
   }
   if (state.phase === 'won' && state.missionId !== 'm5') audio.playVictory();
@@ -467,6 +478,8 @@ function renderFrame(dtMs, nowMs) {
     ui.busy = animator.isBusy();
     if (!ui.busy && ui.animatingEnemyPhase) {
       ui.animatingEnemyPhase = false;
+      ui.enemyPhaseSummary = [];
+      syncDerivedUi();
       hudDirty = true;
     }
     if (wasBusy !== ui.busy) hudDirty = true;
@@ -504,20 +517,28 @@ if (shotId) {
     mountBattleHud();
     ui.selectedUnitId = scene.selectedUnitId;
     ui.animatingEnemyPhase = Boolean(scene.animatingEnemyPhase);
+    ui.enemyPhaseSummary = ui.animatingEnemyPhase
+      ? summarizeEnemyEvents(scene.events, state)
+      : [];
     resize();
-    if (scene.activeAbilityId) {
+    if (!ui.animatingEnemyPhase && scene.activeAbilityId) {
       const unit = state.units.find((u) => u.id === ui.selectedUnitId);
       const abs = unit ? getUnitAbilities(state, unit) : [];
       ui.activeAbility = abs.find((a) => a.id === scene.activeAbilityId) || null;
+    } else {
+      ui.activeAbility = null;
     }
-    ui.hoverTile = scene.hoverTile;
+    ui.hoverTile = ui.animatingEnemyPhase ? null : scene.hoverTile;
     syncDerivedUi();
     if (scene.events.length > 0) {
       animator.enqueue(scene.events, state.board);
       for (let t = 0; t < shotTime; t += 16) {
         renderFrame(16, t);
       }
-      if (scene.animatingEnemyPhase) ui.animatingEnemyPhase = true;
+      if (scene.animatingEnemyPhase) {
+        ui.animatingEnemyPhase = true;
+        ui.enemyPhaseSummary = summarizeEnemyEvents(scene.events, state);
+      }
       hudDirty = true;
     }
   }

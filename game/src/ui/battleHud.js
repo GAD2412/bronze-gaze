@@ -8,7 +8,7 @@ import { getUnitAbilities } from '../rules/unitAbilities.js';
 import { SQUAD_DEFS } from '../rules/unitRoster.js';
 import { drawUnitPortrait } from '../render/characterArt.js';
 import { circledOrder, intentShortLabel } from '../render/tacticalOverlays.js';
-import { renderForecastPanel } from './forecastPanel.js';
+import { renderEnemyActionCard, renderForecastPanel } from './forecastPanel.js';
 
 export function createBattleHud(root, handlers) {
   root.innerHTML = `
@@ -173,7 +173,8 @@ export function createBattleHud(root, handlers) {
     }
 
     // Right panel: unit card or enemy/intent summary
-    const sel = ui.selectedUnit;
+    const isEnemyPhase = Boolean(ui.animatingEnemyPhase || state.phase === 'enemy');
+    const sel = !isEnemyPhase ? ui.selectedUnit : null;
     if (sel && sel.hp > 0) {
       const def = SQUAD_DEFS[sel.kind];
       const portraitKey = `${sel.id}:${sel.hp}:${sel.moved}:${sel.acted}:${sel.bulwark}:${sel.charges?.setGlass ?? ''}:${ui.activeAbility?.id || ''}:${ui.mirrorOrient}:${ui.busy}:${state.phase}`;
@@ -275,9 +276,15 @@ export function createBattleHud(root, handlers) {
       unitCardEl.appendChild(summary);
     }
 
-    renderForecastPanel(forecastCardEl, ui.forecast, ui.invalidReason, ui.activeAbility);
+    if (isEnemyPhase) {
+      renderEnemyActionCard(forecastCardEl, ui.enemyPhaseSummary);
+    } else {
+      renderForecastPanel(forecastCardEl, ui.forecast, ui.invalidReason, ui.activeAbility);
+    }
 
-    if (ui.hintMessage) {
+    if (isEnemyPhase) {
+      hintEl.textContent = 'Enemy phase…';
+    } else if (ui.hintMessage) {
       hintEl.textContent = ui.hintMessage;
     } else if (state.missionId === 'm1' && state.turn === 1 && !ui.hintDismissed) {
       hintEl.innerHTML = `<span><strong>First Turn Tip:</strong> Select a unit, rotate or place mirrors to bend enemy beams back into the Choir.</span> <button class="btn-subtle btn-tiny" id="btn-dismiss-hint">Got it</button>`;

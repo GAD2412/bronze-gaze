@@ -238,6 +238,31 @@ button:disabled {
   margin-bottom: 8px;
 }
 
+.panel-title-enemy {
+  color: #ff8e6e;
+  border-bottom-color: rgba(255, 110, 80, 0.45);
+}
+
+.enemy-action-row {
+  background: rgba(54, 24, 18, 0.72);
+  border: 1px solid rgba(224, 112, 76, 0.42);
+  border-left: 3px solid #ff6b4a;
+  border-radius: 4px;
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #f7e6d2;
+}
+
+.enemy-action-row.is-emphasis {
+  background: rgba(74, 46, 16, 0.84);
+  border-color: rgba(255, 201, 77, 0.65);
+  border-left-color: #ffc94d;
+  color: #fff3cc;
+  font-weight: 700;
+}
+
 .unit-header {
   display: flex;
   gap: 12px;
