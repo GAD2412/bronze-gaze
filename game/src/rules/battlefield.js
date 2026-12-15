@@ -92,8 +92,8 @@ export function parseAsciiBoard(lines, meta = {}) {
             x: eyeStart,
             y,
             w: x - eyeStart + 1,
-            hp: 12,
-            maxHp: 12,
+            hp: 16,
+            maxHp: 16,
             beamOnly: meta.beamOnlyEye ?? true,
           });
           eyeStart = -1;

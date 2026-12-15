@@ -21,6 +21,7 @@ export function createBattleHud(root, handlers) {
       <div class="top-actions">
         <button class="btn-subtle" id="btn-campaign" title="Campaign Map">Map</button>
         <button class="btn-subtle" id="btn-fast" title="Toggle fast animations [F]">Fast [F]</button>
+        <button class="btn-subtle" id="btn-mute" title="Mute audio [M]">Sound [M]</button>
         <button class="btn-subtle" id="btn-help" title="Controls & Rules [H]">Help [H]</button>
         <button class="btn-gold" id="btn-end-turn">End Turn</button>
       </div>
@@ -43,6 +44,7 @@ export function createBattleHud(root, handlers) {
   const hintEl = root.querySelector('#hud-hint');
   const btnCampaign = root.querySelector('#btn-campaign');
   const btnFast = root.querySelector('#btn-fast');
+  const btnMute = root.querySelector('#btn-mute');
   const btnHelp = root.querySelector('#btn-help');
   const btnEndTurn = root.querySelector('#btn-end-turn');
   const modalEl = root.querySelector('#hud-modal');
@@ -50,6 +52,7 @@ export function createBattleHud(root, handlers) {
 
   btnCampaign.addEventListener('click', () => handlers.onOpenCampaign());
   btnFast.addEventListener('click', () => handlers.onToggleFast());
+  btnMute.addEventListener('click', () => handlers.onToggleMute?.());
   btnHelp.addEventListener('click', () => handlers.onToggleHelp());
   btnEndTurn.addEventListener('click', () => handlers.onEndTurn());
 
@@ -79,6 +82,8 @@ export function createBattleHud(root, handlers) {
     missionObjEl.textContent = `${state.objectiveText || ''} ${progress}`.trim();
 
     btnFast.classList.toggle('is-active', ui.fastMode);
+    btnMute.textContent = ui.muted ? 'Muted [M]' : 'Sound [M]';
+    btnMute.classList.toggle('is-active', Boolean(ui.muted));
     btnEndTurn.disabled = ui.busy || state.phase !== 'player';
 
     // TURN ORDER strip
@@ -272,9 +277,15 @@ export function createBattleHud(root, handlers) {
 
     renderForecastPanel(forecastCardEl, ui.forecast, ui.invalidReason, ui.activeAbility);
 
-    hintEl.textContent =
-      ui.hintMessage ||
-      'Click unit to select · Hover tile for path · [1/2] Ability · [R] Flip mirror · [Z] Undo · [Tab] Next · [Space] End Turn';
+    if (ui.hintMessage) {
+      hintEl.textContent = ui.hintMessage;
+    } else if (state.missionId === 'm1' && state.turn === 1 && !ui.hintDismissed) {
+      hintEl.innerHTML = `<span><strong>First Turn Tip:</strong> Select a unit, rotate or place mirrors to bend enemy beams back into the Choir.</span> <button class="btn-subtle btn-tiny" id="btn-dismiss-hint">Got it</button>`;
+      hintEl.querySelector('#btn-dismiss-hint')?.addEventListener('click', () => handlers.onDismissHint?.());
+    } else {
+      hintEl.textContent =
+        'Click unit to select · Hover tile for path · [1/2] Ability · [R] Flip mirror · [Z] Undo · [Tab] Next · [M] Mute · [Space] End Turn';
+    }
 
     if (state.phase === 'won' || state.phase === 'lost') {
       modalEl.classList.remove('hidden');
@@ -294,12 +305,21 @@ export function createBattleHud(root, handlers) {
     } else if (ui.showHelp) {
       modalEl.classList.remove('hidden');
       modalBoxEl.innerHTML = `
-        <h2 class="modal-title">BRONZE GAZE — CONTROLS & LIGHT RULES</h2>
-        <ul class="help-list">
-          <li><strong>Beams</strong> pierce units, ignore armor, reflect off <code>/</code> and <code>\\</code> mirrors, split at prisms, trigger coils (2 dmg to 4 neighbours), and collapse bridges after resolution.</li>
-          <li><strong>Turn Order:</strong> Move once + Act once per squad unit. <code>Z</code> undoes move before acting. <code>Space</code>/<code>Enter</code> ends turn.</li>
-          <li><strong>Keys:</strong> <code>Tab</code> next unit · <code>1 / 2</code> abilities · <code>R</code> rotate Set Glass · <code>F</code> fast animations · <code>Esc</code>/Right-click cancel.</li>
-        </ul>
+        <h2 class="modal-title">HOW TO PLAY — BRONZE GAZE</h2>
+        <div class="htp-grid">
+          <div class="htp-card">
+            <h3>1. Telegraphs &amp; Order</h3>
+            <p>Enemies lock their attacks before your turn (① ② ③). Push or pull an enemy and its locked beam stays aligned — turning Choir fire onto their own.</p>
+          </div>
+          <div class="htp-card">
+            <h3>2. Mirrors, Coils &amp; Bridges</h3>
+            <p>Beams pierce units, ignore Bell armor, reflect 90° off <code>/</code> and <code>\\</code> mirrors, chain 2 dmg off coils, and collapse bridges after impact.</p>
+          </div>
+          <div class="htp-card">
+            <h3>3. Abilities &amp; Forecast</h3>
+            <p>Hover any target tile for an exact <strong>100% deterministic Forecast</strong>. Move once + Act once per unit. <code>Z</code> undoes move; <code>M</code> mutes.</p>
+          </div>
+        </div>
         <div class="modal-actions">
           <button class="btn-gold" id="btn-close-help">Close [H / Esc]</button>
         </div>

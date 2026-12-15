@@ -120,8 +120,8 @@ export const CHOIR_DEFS = Object.freeze({
 export const STRUCTURE_DEFS = Object.freeze({
   relay: Object.freeze({ kind: 'relay', name: 'Solar Relay', maxHp: 3, beamOnly: false }),
   pylon: Object.freeze({ kind: 'pylon', name: 'Choir Pylon', maxHp: 3, beamOnly: true }),
-  hand: Object.freeze({ kind: 'hand', name: 'Colossus Hand', maxHp: 5, beamOnly: false }),
-  eye: Object.freeze({ kind: 'eye', name: 'Colossus Eye', maxHp: 12, beamOnly: true, w: 4 }),
+  hand: Object.freeze({ kind: 'hand', name: 'Colossus Hand', maxHp: 6, beamOnly: false }),
+  eye: Object.freeze({ kind: 'eye', name: 'Colossus Eye', maxHp: 16, beamOnly: true, w: 4 }),
 });
 
 /**

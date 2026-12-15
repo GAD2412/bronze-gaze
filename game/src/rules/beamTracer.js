@@ -197,6 +197,11 @@ export function traceBeam(state, origin, dir, damage, sourceId, options = {}) {
 
       if (tile.t === 'pillar' || tile.t === 'colossus' || tile.t === 'eye') {
         events.push({ e: 'beamSegment', from: segStart, to: { x: nx, y: ny }, dir: branch.dir, sourceId });
+        events.push({
+          e: 'beamBlocked',
+          at: { x: nx, y: ny },
+          reason: tile.t === 'pillar' ? 'BLOCKED BY PILLAR' : 'BLOCKED',
+        });
         break;
       }
 

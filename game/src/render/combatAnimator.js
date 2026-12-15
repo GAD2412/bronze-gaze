@@ -7,12 +7,14 @@ import { PALETTE, TIMINGS } from '../config.js';
 import { tileAt } from '../rules/battlefield.js';
 import { tileToScreen, triggerShake } from './isoProjection.js';
 
-export function createCombatAnimator(particles, cam) {
+export function createCombatAnimator(particles, cam, audio = null) {
   let queue = [];
   let current = null;
   let fastMode = false;
   let banner = null;
+  let hitStopTimer = 0;
   const popups = [];
+  const tags = [];
   const activeBeams = [];
   const activeArcs = [];
   const unitOverrides = new Map();
@@ -35,6 +37,10 @@ export function createCombatAnimator(particles, cam) {
 
   function spawnPopup(x, y, text, color = '#FFFFFF') {
     popups.push({ x, y, text, color, life: 720, maxLife: 720 });
+  }
+
+  function spawnTag(x, y, text, color = '#FFE38A') {
+    tags.push({ x, y, text, color, life: 1050, maxLife: 1050 });
   }
 
   function showBanner(text, duration = TIMINGS.bannerDuration) {
@@ -69,6 +75,8 @@ export function createCombatAnimator(particles, cam) {
         queue.push({ type: 'swap', ev, board, elapsed: 0, duration: scaleDur(160) });
       } else if (ev.e === 'beamSegment') {
         queue.push({ type: 'beamSegment', ev, board, elapsed: 0, duration: scaleDur(TIMINGS.beamPerSeg) });
+      } else if (ev.e === 'beamBlocked') {
+        queue.push({ type: 'beamBlocked', ev, board, elapsed: 0, duration: scaleDur(90) });
       } else if (ev.e === 'reflect') {
         reflectCount += 1;
         queue.push({ type: 'reflect', ev, board, elapsed: 0, duration: scaleDur(55) });
@@ -112,22 +120,37 @@ export function createCombatAnimator(particles, cam) {
 
   function startStep(step, state) {
     const { ev, board } = step;
-    if (ev.e === 'reflect') {
+    if (ev.e === 'move') {
+      audio?.playMoveStep();
+    } else if (ev.e === 'beamSegment') {
+      if (ev.sourceId === 'eye') audio?.playGazeCharge();
+      else audio?.playBeam();
+    } else if (ev.e === 'beamBlocked') {
+      const p = worldToScreen(board, ev.at);
+      spawnTag(p.x, p.y - 38 * cam.scale, ev.reason || 'BLOCKED', '#FFE38A');
+      particles.spawnFan(p.x, p.y - 18 * cam.scale, -Math.PI / 2, 8, '#D8B480', 0.1, 'spark');
+    } else if (ev.e === 'reflect') {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 10, '#FFF5B8', 0.16, 'spark');
+      audio?.playMirrorPing();
     } else if (ev.e === 'split') {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y - 18 * cam.scale, 0, 14, '#A8F5FF', 0.18, 'shard');
+      audio?.playMirrorPing();
     } else if (ev.e === 'coilDischarge') {
       activeArcs.push({ at: ev.at, prev: step.prevCoilAt || null, alpha: 1, life: scaleDur(640), maxLife: scaleDur(640) });
       triggerShake(cam, 4, 180);
+      audio?.playCoilZap();
     } else if (step.type === 'shutterBreak') {
       const p = worldToScreen(board, { x: 4.5, y: 0 });
       particles.spawnFan(p.x, p.y - 26 * cam.scale, Math.PI / 2, 22, '#FFE38A', 0.22, 'shard');
       triggerShake(cam, 7, 360);
+      hitStopTimer = scaleDur(60);
       showBanner('THE EYE CRACKS');
+      audio?.playGazeCharge();
     } else if (step.type === 'bossDefeat') {
       triggerShake(cam, 8, 450);
+      audio?.playVictory();
       for (let y = 0; y < board.h; y++) {
         for (let x = 0; x < board.w; x++) {
           if (tileAt(board, x, y).t === 'mirror') {
@@ -140,34 +163,61 @@ export function createCombatAnimator(particles, cam) {
       const p = worldToScreen(board, ev.at);
       particles.spawnFan(p.x, p.y, Math.PI / 2, 10, '#8A5E35', 0.11, 'debris');
       triggerShake(cam, 4, 200);
-    } else if (ev.e === 'hit' && ev.amount > 0) {
+      audio?.playBridgeCrumble();
+    } else if (ev.e === 'hit') {
       const target =
         state.units.find((u) => u.id === ev.targetId) ||
         state.structures.find((s) => s.id === ev.targetId);
       if (target) {
         const p = worldToScreen(board, target);
-        spawnPopup(p.x, p.y - 54 * cam.scale, `−${ev.amount}`, '#FFFFFF');
-        particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 7, PALETTE.beamHalo, 0.12, 'spark');
+        const reasons = ev.reasons || [];
+        const immuneMsg = reasons.find((r) => r.startsWith('Immune'));
+        const armorMsg = reasons.find((r) => r.startsWith('Bell armor'));
+        if (immuneMsg) {
+          spawnTag(p.x, p.y - 58 * cam.scale, 'IMMUNE: BEAM ONLY', '#FF9B6A');
+        } else if (armorMsg) {
+          spawnTag(p.x, p.y - 76 * cam.scale, 'ARMOR −1', '#FFD27A');
+        }
+        if (ev.amount > 0) {
+          spawnPopup(p.x, p.y - 54 * cam.scale, `−${ev.amount}`, '#FFFFFF');
+          particles.spawnFan(p.x, p.y - 24 * cam.scale, -Math.PI / 2, 7, PALETTE.beamHalo, 0.12, 'spark');
+          hitStopTimer = scaleDur(60);
+          audio?.playHit();
+        }
       }
     } else if (ev.e === 'eyeHit') {
       triggerShake(cam, 6, 300);
+      hitStopTimer = scaleDur(60);
       showBanner(ev.amount >= 4 ? `REFLECTED GAZE −${ev.amount}` : `EYE HIT −${ev.amount}`);
+      audio?.playHit();
     } else if (ev.e === 'death') {
       const u = state.units.find((x) => x.id === ev.unitId);
       if (u) {
         const p = worldToScreen(board, u);
-        particles.spawnFan(p.x, p.y - 20 * cam.scale, -Math.PI / 2, 12, PALETTE.bronze, 0.14, 'shard');
+        if (u.side === 'choir') {
+          particles.spawnFan(p.x, p.y - 22 * cam.scale, -Math.PI / 2, 14, '#D99B3C', 0.15, 'debris');
+          particles.spawnFan(p.x, p.y - 16 * cam.scale, -Math.PI / 2, 8, '#FFE08A', 0.12, 'spark');
+        } else {
+          particles.spawnFan(p.x, p.y - 22 * cam.scale, -Math.PI / 2, 16, '#B8F0FF', 0.16, 'shard');
+        }
       }
     }
   }
 
   function update(dtMs, state) {
-    // Update popups, beams, arcs, banner
+    // Update popups, tags, beams, arcs, banner
     for (let i = popups.length - 1; i >= 0; i--) {
       const pop = popups[i];
       pop.life -= dtMs;
       pop.y -= 0.028 * dtMs;
       if (pop.life <= 0) popups.splice(i, 1);
+    }
+
+    for (let i = tags.length - 1; i >= 0; i--) {
+      const tg = tags[i];
+      tg.life -= dtMs;
+      tg.y -= 0.014 * dtMs;
+      if (tg.life <= 0) tags.splice(i, 1);
     }
 
     for (let i = activeBeams.length - 1; i >= 0; i--) {
@@ -189,6 +239,17 @@ export function createCombatAnimator(particles, cam) {
     if (banner) {
       banner.life -= dtMs;
       if (banner.life <= 0) banner = null;
+    }
+
+    if (hitStopTimer > 0) {
+      hitStopTimer = Math.max(0, hitStopTimer - dtMs);
+      return {
+        units: unitOverrides,
+        activeBeams,
+        activeArcs,
+        popups,
+        banner,
+      };
     }
 
     unitOverrides.clear();
@@ -283,6 +344,23 @@ export function createCombatAnimator(particles, cam) {
       ctx.strokeText(pop.text, pop.x, pop.y);
       ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, pop.x, pop.y);
+    }
+
+    // Small miss / blocked / armor explanation tags on board
+    ctx.font = '800 12px system-ui, -apple-system, sans-serif';
+    for (const tg of tags) {
+      ctx.globalAlpha = Math.min(1, tg.life / 260);
+      const tw = ctx.measureText(tg.text).width + 14;
+      ctx.fillStyle = 'rgba(30, 19, 13, 0.9)';
+      ctx.strokeStyle = tg.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(tg.x - tw / 2, tg.y - 10, tw, 20, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = tg.color;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tg.text, tg.x, tg.y + 0.5);
     }
 
     if (banner) {

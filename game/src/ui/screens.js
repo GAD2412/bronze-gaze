@@ -22,11 +22,34 @@ export function renderTitleScreen(container, save, handlers) {
       <div class="title-card">
         <div class="title-eyebrow">LIGHT-BENDING TACTICS</div>
         <h1 class="title-logo">BRONZE GAZE</h1>
-        <p class="title-sub">Bend enemy beams through mirrors, trigger copper coil chains, collapse bridges under automata, and turn the Sleeping Colossus's Gaze back into its own eye.</p>
+        <p class="title-sub">Reflect enemy beams through mirrors, chain lightning across coils, and turn the Sleeping Colossus's Gaze back into its own eye.</p>
         <div class="title-SquadRow" id="title-portraits"></div>
         <div class="title-actions">
-          <button class="btn-gold btn-lg" id="btn-start-campaign">${hasProgress ? 'Continue Campaign' : 'Begin Expedition'}</button>
+          <button class="btn-gold btn-lg" id="btn-start-campaign">${hasProgress ? 'Continue Campaign' : 'New Campaign'}</button>
           ${hasProgress ? '<button class="btn-subtle btn-lg" id="btn-new-campaign">New Campaign</button>' : ''}
+          <button class="btn-subtle btn-lg" id="btn-title-htp">How to Play</button>
+        </div>
+      </div>
+      <div class="modal-backdrop hidden" id="title-htp-modal">
+        <div class="modal-box modal-wide">
+          <h2 class="modal-title">HOW TO PLAY — BRONZE GAZE</h2>
+          <div class="htp-grid">
+            <div class="htp-card">
+              <h3>1. Telegraphs &amp; Order</h3>
+              <p>Enemies lock their attacks before your turn (① ② ③). Push or pull an enemy and its locked beam stays aligned — turning Choir fire onto their own.</p>
+            </div>
+            <div class="htp-card">
+              <h3>2. Mirrors, Coils &amp; Bridges</h3>
+              <p>Beams pierce units, ignore Bell armor, reflect 90° off <code>/</code> and <code>\\</code> mirrors, chain 2 dmg off coils, and collapse bridges after impact.</p>
+            </div>
+            <div class="htp-card">
+              <h3>3. Abilities &amp; Forecast</h3>
+              <p>Hover any target tile for an exact <strong>100% deterministic Forecast</strong>. Move once + Act once per unit. <code>Z</code> undoes move; <code>M</code> mutes.</p>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-gold" id="btn-close-title-htp">Close [Esc]</button>
+          </div>
         </div>
       </div>
     </div>
@@ -38,8 +61,8 @@ export function renderTitleScreen(container, save, handlers) {
     const badge = document.createElement('div');
     badge.className = 'title-hero';
     const cvs = document.createElement('canvas');
-    cvs.width = 56;
-    cvs.height = 56;
+    cvs.width = 48;
+    cvs.height = 48;
     drawUnitPortrait(cvs, kind);
     badge.appendChild(cvs);
     const lbl = document.createElement('span');
@@ -48,9 +71,12 @@ export function renderTitleScreen(container, save, handlers) {
     row.appendChild(badge);
   }
 
+  const htpModal = container.querySelector('#title-htp-modal');
   container.querySelector('#btn-start-campaign').addEventListener('click', () => handlers.onOpenCampaign());
   const newBtn = container.querySelector('#btn-new-campaign');
   if (newBtn) newBtn.addEventListener('click', () => handlers.onResetCampaign());
+  container.querySelector('#btn-title-htp').addEventListener('click', () => htpModal.classList.remove('hidden'));
+  container.querySelector('#btn-close-title-htp').addEventListener('click', () => htpModal.classList.add('hidden'));
 }
 
 export function renderCampaignScreen(container, save, pendingUpgradeMissionId, handlers) {

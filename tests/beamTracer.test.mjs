@@ -151,12 +151,12 @@ describe('T3 Beams', () => {
     // Shooting N at x=2 hits colossus body -> 0 eye damage
     const rBody = traceBeam(state, { x: 2, y: 2 }, 'N', 4, 'ysolde');
     assert.equal(rBody.eyeHits.length, 0);
-    assert.equal(state.structures[0].hp, 12);
+    assert.equal(state.structures[0].hp, 16);
 
     // Shooting N at x=4 hits eye -> 4 eye damage
     const rEye = traceBeam(state, { x: 4, y: 2 }, 'N', 4, 'ysolde');
     assert.equal(rEye.eyeHits.length, 1);
-    assert.equal(state.structures[0].hp, 8);
+    assert.equal(state.structures[0].hp, 12);
   });
 
   it('friendly fire applies unless Kindred Light active', () => {

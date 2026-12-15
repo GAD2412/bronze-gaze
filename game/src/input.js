@@ -24,6 +24,7 @@ export function attachInput(canvas, getBoard, getCam, handlers) {
   }
 
   function onClick(e) {
+    handlers.onUserGesture?.();
     if (e.button !== 0) return;
     const tile = tileFromPointer(e);
     handlers.onClickTile(tile);
@@ -35,6 +36,7 @@ export function attachInput(canvas, getBoard, getCam, handlers) {
   }
 
   function onKeyDown(e) {
+    handlers.onUserGesture?.();
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     const k = e.key;
     if (k === '1') handlers.onAbilityHotkey(0);
@@ -53,6 +55,8 @@ export function attachInput(canvas, getBoard, getCam, handlers) {
       handlers.onCancel();
     } else if (k === 'f' || k === 'F') {
       handlers.onToggleFast();
+    } else if (k === 'm' || k === 'M') {
+      handlers.onToggleMute?.();
     } else if (k === 'h' || k === 'H') {
       handlers.onToggleHelp();
     }

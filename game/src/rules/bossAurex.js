@@ -14,7 +14,7 @@ const EDGE_SPAWN_SPOTS = [
 ];
 
 /**
- * Evaluates Eye HP thresholds and transitions boss phase (1 -> 2 at <=6, 2 -> 3 at <=3).
+ * Evaluates Eye HP thresholds and transitions boss phase (1 -> 2 at <=11, 2 -> 3 at <=6).
  * Unlocks Eye beamOnly armor on Phase 2 and emits phase/shutterBreak events.
  * @param {any} state
  * @param {any[]} [events]
@@ -24,12 +24,12 @@ export function syncBossPhases(state, events = []) {
   const eye = state.structures.find((s) => s.kind === 'eye');
   if (!eye) return;
 
-  if (eye.hp <= 6 && state.boss.phase < 2) {
+  if (eye.hp <= 11 && state.boss.phase < 2) {
     state.boss.phase = 2;
     eye.beamOnly = false;
     events.push({ e: 'phase', phase: 2, shutterBreak: true });
   }
-  if (eye.hp > 0 && eye.hp <= 3 && state.boss.phase < 3) {
+  if (eye.hp > 0 && eye.hp <= 6 && state.boss.phase < 3) {
     state.boss.phase = 3;
     eye.beamOnly = false;
     events.push({ e: 'phase', phase: 3, shutterBreak: false });
@@ -155,8 +155,8 @@ export function planBossTurn(state, startOrder = 1) {
     }
   }
 
-  // Phase 2+: one Cog Hound telegraphed edge spawn per phase
-  if (state.boss.phase >= 2) {
+  // First Cog Hound spawn in Phase 1 Turn 2, then every phase in Phase 2+
+  if (state.boss.phase >= 2 || (state.boss.phase === 1 && state.turn === 2)) {
     const spot = EDGE_SPAWN_SPOTS[(state.turn - 1) % EDGE_SPAWN_SPOTS.length];
     state.spawns = [{ x: spot.x, y: spot.y, kind: 'cogHound' }];
   }

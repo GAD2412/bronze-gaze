@@ -17,10 +17,12 @@ import {
 } from './campaign/campaignProgression.js';
 import { createCamera, fitBoardCamera, updateCamera } from './render/isoProjection.js';
 import { drawBackdrop, drawBattlefield } from './render/battlefieldRenderer.js';
+import { renderColossusHead } from './render/colossusArt.js';
 import { drawGroundOverlays, drawTopOverlays } from './render/tacticalOverlays.js';
 import { drawActiveBeams } from './render/beamVfx.js';
 import { createParticlePool } from './render/particles.js';
 import { createCombatAnimator } from './render/combatAnimator.js';
+import { createAudio } from './audio.js';
 import { createBattleHud } from './ui/battleHud.js';
 import { renderCampaignScreen, renderTitleScreen } from './ui/screens.js';
 import { attachInput } from './input.js';
@@ -36,7 +38,8 @@ const hudRoot = document.getElementById('hud-root');
 
 const cam = createCamera();
 const particles = createParticlePool(200);
-const animator = createCombatAnimator(particles, cam);
+const audio = createAudio();
+const animator = createCombatAnimator(particles, cam, audio);
 
 let save = loadSave();
 let currentScreen = 'title';
@@ -60,7 +63,10 @@ const ui = {
   hintMessage: '',
   mirrorOrient: '/',
   fastMode: false,
+  muted: false,
+  hintDismissed: false,
   showHelp: false,
+  timeMs: 0,
   intentPreview: null,
   busy: false,
   animatingEnemyPhase: false,
@@ -147,11 +153,14 @@ function executeAction(action) {
   const boardSnapshot = state.board;
   state = res.state;
   ui.activeAbility = null;
+  ui.hintDismissed = true;
   animator.enqueue(res.events, boardSnapshot);
   if (action.type === 'endTurn') {
     ui.animatingEnemyPhase = true;
     animator.showBanner('ENEMY PHASE', 650);
   }
+  if (state.phase === 'won' && state.missionId !== 'm5') audio.playVictory();
+  else if (state.phase === 'lost') audio.playDefeat();
   syncDerivedUi();
   return true;
 }
@@ -190,12 +199,16 @@ function mountBattleHud() {
   hud = createBattleHud(hudRoot, {
     onSelectUnit(id) {
       if (animator.isBusy()) return;
+      audio.unlock();
+      audio.playSelect();
       ui.selectedUnitId = id;
       ui.activeAbility = null;
       syncDerivedUi();
     },
     onSelectAbility(abilityId) {
       if (animator.isBusy() || !ui.selectedUnit || ui.selectedUnit.acted) return;
+      audio.unlock();
+      audio.playSelect();
       if (ui.activeAbility?.id === abilityId) {
         ui.activeAbility = null;
       } else {
@@ -212,11 +225,21 @@ function mountBattleHud() {
       executeAction({ type: 'undoMove', unitId: ui.selectedUnit.id });
     },
     onEndTurn() {
+      audio.unlock();
       executeAction({ type: 'endTurn' });
     },
     onToggleFast() {
       ui.fastMode = !ui.fastMode;
       animator.setFastMode(ui.fastMode);
+      hudDirty = true;
+    },
+    onToggleMute() {
+      audio.unlock();
+      ui.muted = audio.toggleMute();
+      hudDirty = true;
+    },
+    onDismissHint() {
+      ui.hintDismissed = true;
       hudDirty = true;
     },
     onToggleHelp() {
@@ -252,6 +275,7 @@ function startMission(missionId) {
   ui.activeAbility = null;
   ui.hoverTile = null;
   ui.showHelp = false;
+  ui.hintDismissed = false;
   ui.animatingEnemyPhase = false;
   mountBattleHud();
   resize();
@@ -302,6 +326,7 @@ attachInput(
 
       const clickedUnit = unitAt(state, tile.x, tile.y);
       if (clickedUnit && clickedUnit.side === 'squad') {
+        audio.playSelect();
         ui.selectedUnitId = clickedUnit.id;
         ui.activeAbility = null;
         syncDerivedUi();
@@ -368,6 +393,14 @@ attachInput(
       animator.setFastMode(ui.fastMode);
       hudDirty = true;
     },
+    onToggleMute() {
+      audio.unlock();
+      ui.muted = audio.toggleMute();
+      hudDirty = true;
+    },
+    onUserGesture() {
+      audio.unlock();
+    },
     onToggleHelp() {
       if (currentScreen !== 'battle') return;
       ui.showHelp = !ui.showHelp;
@@ -379,10 +412,23 @@ attachInput(
 function renderFrame(dtMs, nowMs) {
   const w = window.innerWidth;
   const h = window.innerHeight;
+  ui.timeMs = nowMs;
   updateCamera(cam, dtMs);
   particles.update(dtMs);
 
-  drawBackdrop(ctx, w, h, state.palette || 'sandstoneNoon', nowMs);
+  const palette = currentScreen === 'title' ? 'goldenDusk' : (state.palette || 'sandstoneNoon');
+  drawBackdrop(ctx, w, h, palette, nowMs);
+
+  if (currentScreen === 'title') {
+    renderColossusHead(
+      ctx,
+      w * 0.5,
+      h * 0.44,
+      Math.min(480, w * 0.42),
+      Math.min(340, h * 0.44),
+      { phase: 1, isCharging: true, isDying: false, timeMs: nowMs, hp: 16, maxHp: 16, showBar: false },
+    );
+  }
 
   if (currentScreen === 'battle') {
     const wasBusy = ui.busy;
@@ -410,7 +456,11 @@ function renderFrame(dtMs, nowMs) {
 if (shotId) {
   const scene = buildShotScene(shotId);
   state = scene.state;
-  if (scene.screen === 'campaign') {
+  if (scene.screen === 'title') {
+    save = scene.save || save;
+    resize();
+    showTitle();
+  } else if (scene.screen === 'campaign') {
     save = scene.save;
     resize();
     showCampaign(scene.pendingUpgradeMissionId);

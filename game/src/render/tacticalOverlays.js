@@ -380,4 +380,45 @@ export function drawTopOverlays(ctx, state, cam, ui) {
     ctx.stroke();
     ctx.restore();
   }
+
+  // First-turn dismissable M1 hint arrows
+  if (state.missionId === 'm1' && state.turn === 1 && !ui.hintDismissed && !ui.activeAbility) {
+    const bob = Math.sin((ui.timeMs || 0) * 0.005) * 4 * cam.scale;
+    const hints = [
+      { x: 1, y: 5, label: 'TURN / AIM MIRROR' },
+      { x: 5, y: 5, label: 'PUSH INTO LINE' },
+    ];
+    for (const h of hints) {
+      const tile = tileAt(state.board, h.x, h.y);
+      if (!tile) continue;
+      const p = tileToScreen(h.x, h.y, tile.h, cam);
+      const ay = p.y - 58 * cam.scale + bob;
+      ctx.save();
+      ctx.fillStyle = '#FFE38A';
+      ctx.strokeStyle = '#1E1109';
+      ctx.lineWidth = 2 * cam.scale;
+      ctx.beginPath();
+      ctx.moveTo(p.x, ay + 14 * cam.scale);
+      ctx.lineTo(p.x - 7 * cam.scale, ay);
+      ctx.lineTo(p.x + 7 * cam.scale, ay);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `800 ${Math.round(11 * cam.scale)}px system-ui, sans-serif`;
+      const tw = ctx.measureText(h.label).width + 12 * cam.scale;
+      ctx.fillStyle = 'rgba(28, 17, 10, 0.9)';
+      ctx.strokeStyle = '#F2C063';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(p.x - tw / 2, ay - 22 * cam.scale, tw, 18 * cam.scale, 5 * cam.scale);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFE8A6';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(h.label, p.x, ay - 13 * cam.scale);
+      ctx.restore();
+    }
+  }
 }
