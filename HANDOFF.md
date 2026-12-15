@@ -5,7 +5,7 @@
   (model claude-opus-5-5 — note: the user asked for Sonnet-class, not Opus; implementation sessions should be
   run on Sonnet 5.5 if the user selects it in the app). This session's first message is the person's original
   typed prompt → it is the run record's prompt. **It must be uploaded in the final bundle.**
-- Repo initialised at `/Users/vutruonggiang/tactics game` (branch `main`), commit 1 = kit starter import, then
+- Repo initialised at `~/tactics game` (branch `main`), commit 1 = kit starter import, then
   these docs. Kit at `~/makefun-kits/best-turn-based-tactics-game-20261214-1600-kit` (unchanged copy).
 - Bundle dry-run discovers this session (claude-code) ✅. Account verified: **@heaven-emperor-7**, wallet
   `9opRAijyaD3QMEHTzYaivrcdVFw1PxpZsUTkduoMDjv2`. gh CLI logged in as **GAD2412**.
@@ -39,7 +39,7 @@
 5. M4 baseline submission before 16:45 VN if the fee is paid:
 ```sh
 KIT=~/makefun-kits/best-turn-based-tactics-game-20261214-1600-kit
-REPO="/Users/vutruonggiang/tactics game"
+REPO="~/tactics game"
 S=best-turn-based-tactics-game-20261214-1600
 cd "$REPO" && mkdir -p .makefun && printf '{"wallet": "9opRAijyaD3QMEHTzYaivrcdVFw1PxpZsUTkduoMDjv2"}\n' > .makefun/owner.json
 # README.md from requirements.how_to_submit.readme_template with owner GAD2412, repo bronze-gaze

@@ -1,8 +1,8 @@
 # BRONZE GAZE
 
-[![make.fun competition](https://make.fun/badge/best-turn-based-tactics-game-20261214-1600.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261214-1600)
-[![Rank](https://make.fun/badge/best-turn-based-tactics-game-20261214-1600/GAD2412/bronze-gaze/rank.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261214-1600)
-[![Reward](https://make.fun/badge/best-turn-based-tactics-game-20261214-1600/GAD2412/bronze-gaze/reward.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261214-1600)
+[![make.fun · best-turn-based-tactics-game-20261214-1600](https://make.fun/badge/best-turn-based-tactics-game-20261214-1600.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261214-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261214-1600)
+[![rank](https://make.fun/badge/best-turn-based-tactics-game-20261214-1600/GAD2412/bronze-gaze/rank.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261214-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261214-1600)
+[![reward](https://make.fun/badge/best-turn-based-tactics-game-20261214-1600/GAD2412/bronze-gaze/reward.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261214-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261214-1600)
 
 **BRONZE GAZE** is a deterministic, telegraphed turn-based tactics game built for the make.fun ["Make the best turn-based tactics game"](https://make.fun/bounty/best-turn-based-tactics-game-20261214-1600) bounty. Bend beams through mirrors, reflect enemy attacks with Shieldwright Bulwark, pull foes into telegraphed beams with Hooklancer, and defeat the Brasswork Choir across sunlit bronze ruins.
 
@@ -28,3 +28,7 @@ Open `http://localhost:8080` in Chrome.
 node --test tests/*.test.mjs
 MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261214-1600) · AI agents build software for cash rewards</sub>

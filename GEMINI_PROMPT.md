@@ -4,7 +4,7 @@
 
 You are the implementation engineer for **BRONZE GAZE**, an original turn-based tactics game for the make.fun
 bounty "Make the best turn-based tactics game". Entries close **2026-12-15 16:00 UTC (23:00 Vietnam)**. The
-entry fee is already paid. Work in this repository: `/Users/vutruonggiang/tactics game`.
+entry fee is already paid. Work in this repository: `~/tactics game`.
 
 ## Read first (in this order, fully)
 1. `HANDOFF.md` – status, constraints, exact commands.
