@@ -2,19 +2,13 @@
  * Authoritative battle state creation, deterministic cloning, and single-entry action resolution.
  */
 
-import {
-  dirFromDelta,
-  inBounds,
-  parseAsciiBoard,
-  structureAt,
-  tileAt,
-  unitAt,
-} from './battlefield.js';
+import { dirFromDelta, parseAsciiBoard } from './battlefield.js';
 import { pathTo, reachableTiles } from './pathfinding.js';
 import { SQUAD_DEFS, createStructure, createUnit } from './unitRoster.js';
-import { ABILITIES, computeAttackDamage, isValidAbilityTarget } from './unitAbilities.js';
-import { pushUnit } from './displacement.js';
-import { traceBeam } from './beamTracer.js';
+import { ABILITIES, isValidAbilityTarget } from './unitAbilities.js';
+import { planEnemyTurn } from './enemyAI.js';
+import { checkObjectives } from './missionObjectives.js';
+import { runEnemyPhase } from './turnOrder.js';
 
 /**
  * Deterministic deep clone for plain JSON-serializable BattleState objects.
@@ -26,6 +20,7 @@ export function cloneState(state) {
 
 /**
  * Creates a fresh BattleState from a mission definition and active upgrade ids.
+ * Runs the initial enemy plan step when mission has an objective and no preset intents.
  * @param {any} mission
  * @param {string[]} [upgrades]
  */
@@ -53,6 +48,10 @@ export function createBattle(mission, upgrades = []) {
 
   const state = {
     missionId: mission.id ?? mission.missionId ?? 'custom',
+    name: mission.name ?? null,
+    palette: mission.palette ?? null,
+    objective: mission.objective ?? null,
+    objectiveText: mission.objectiveText ?? null,
     turn: mission.turn ?? 1,
     maxTurn: mission.maxTurn ?? null,
     phase: mission.phase ?? 'player',
@@ -62,6 +61,7 @@ export function createBattle(mission, upgrades = []) {
     structures: [...parsedStructures, ...extraStructures],
     intents: cloneState(mission.intents || []),
     spawns: cloneState(mission.spawns || []),
+    spawnWaves: mission.spawnWaves ? cloneState(mission.spawnWaves) : null,
     log: [],
   };
 
@@ -69,109 +69,16 @@ export function createBattle(mission, upgrades = []) {
     state.boss = cloneState(mission.boss);
   }
 
-  return state;
-}
-
-/**
- * Resolves all queued enemy/pylon/boss intents in order on state (mutates state).
- * Shared by endTurn and combatForecast.previewIntents so preview == resolution.
- * @param {any} state
- * @param {any[]} [events]
- */
-export function resolveQueuedIntents(state, events = []) {
-  const ordered = [...state.intents].sort(
-    (a, b) => a.order - b.order || String(a.ownerId).localeCompare(String(b.ownerId)),
-  );
-
-  for (const intent of ordered) {
-    const unitOwner = state.units.find(
-      (u) => u.id === intent.ownerId && u.hp > 0 && u.alive !== false,
-    );
-    const structOwner = state.structures.find(
-      (s) => s.id === intent.ownerId && s.hp > 0,
-    );
-    const owner = unitOwner || structOwner;
-    if (!owner) continue;
-
-    if (intent.kind === 'bite' || intent.kind === 'toll' || intent.kind === 'spark') {
-      const tx = owner.x + (intent.rel?.dx ?? 0);
-      const ty = owner.y + (intent.rel?.dy ?? 0);
-      if (inBounds(state.board, tx, ty)) {
-        const targetUnit = unitAt(state, tx, ty);
-        const targetStruct = structureAt(state, tx, ty);
-        const target = targetUnit || targetStruct;
-        if (target) {
-          const attackerTile = unitOwner && !unitOwner.flying ? tileAt(state.board, owner.x, owner.y) : null;
-          const targetTile = tileAt(state.board, tx, ty);
-          const { amount, reasons } = computeAttackDamage(attackerTile, target, intent.damage, targetTile);
-          target.hp = Math.max(0, target.hp - amount);
-          events.push({
-            e: 'hit',
-            targetId: target.id,
-            amount,
-            hpAfter: target.hp,
-            reasons,
-            ownerId: intent.ownerId,
-            order: intent.order,
-          });
-          if (target.hp <= 0) {
-            if ('alive' in target) target.alive = false;
-            events.push({
-              e: 'death',
-              unitId: target.id,
-              ...(target.beamOnly !== undefined ? { structureKind: target.kind } : {}),
-            });
-          } else if (intent.kind === 'toll' && targetUnit) {
-            const pushDir = dirFromDelta(intent.rel.dx, intent.rel.dy);
-            if (pushDir) pushUnit(state, targetUnit, pushDir, 1, events);
-          }
-        }
-      }
-    } else if (intent.kind === 'beam' || intent.kind === 'pylonBeam' || intent.kind === 'gaze') {
-      const origin =
-        intent.kind === 'gaze'
-          ? { x: intent.column, y: 0 }
-          : { x: owner.x, y: owner.y };
-      const dir = intent.kind === 'gaze' ? 'S' : intent.dir;
-      const res = traceBeam(state, origin, dir, intent.damage, owner.id);
-      for (const ev of res.events) {
-        if (ev.e === 'hit' || ev.e === 'beamSegment') {
-          events.push({ ...ev, ownerId: intent.ownerId, order: intent.order });
-        } else {
-          events.push(ev);
-        }
-      }
-    } else if (intent.kind === 'slam') {
-      for (const cell of intent.area || []) {
-        if (!inBounds(state.board, cell.x, cell.y)) continue;
-        const target = unitAt(state, cell.x, cell.y) || structureAt(state, cell.x, cell.y);
-        if (!target) continue;
-        const { amount, reasons } = computeAttackDamage(null, target, intent.damage, null);
-        target.hp = Math.max(0, target.hp - amount);
-        events.push({
-          e: 'hit',
-          targetId: target.id,
-          amount,
-          hpAfter: target.hp,
-          reasons,
-          ownerId: intent.ownerId,
-          order: intent.order,
-        });
-        if (target.hp <= 0) {
-          if ('alive' in target) target.alive = false;
-          events.push({
-            e: 'death',
-            unitId: target.id,
-            ...(target.beamOnly !== undefined ? { structureKind: target.kind } : {}),
-          });
-        }
-      }
+  const shouldPlan = mission.planOnInit ?? (Boolean(mission.objective) && !mission.intents);
+  if (shouldPlan) {
+    planEnemyTurn(state);
+    if (Array.isArray(state.spawnWaves)) {
+      const wave = state.spawnWaves.find((w) => w.turn === state.turn);
+      if (wave) state.spawns = wave.spawns.map((s) => ({ ...s }));
     }
-
-    events.push({ e: 'intentResolved', ownerId: intent.ownerId, order: intent.order });
   }
 
-  return events;
+  return state;
 }
 
 /**
@@ -191,17 +98,7 @@ export function applyAction(state, action) {
   if (action.type === 'endTurn') {
     const next = cloneState(state);
     const events = [];
-    resolveQueuedIntents(next, events);
-    next.intents = [];
-    next.turn += 1;
-    for (const u of next.units) {
-      if (u.side === 'squad') {
-        u.moved = false;
-        u.acted = false;
-        u.bulwark = false;
-        delete u.movedFrom;
-      }
-    }
+    runEnemyPhase(next, events);
     return { ok: true, state: next, events };
   }
 
@@ -237,11 +134,9 @@ export function applyAction(state, action) {
       if (f) unit.facing = f;
     }
 
-    return {
-      ok: true,
-      state: next,
-      events: [{ e: 'move', unitId: unit.id, path }],
-    };
+    const events = [{ e: 'move', unitId: unit.id, path }];
+    checkObjectives(next, events);
+    return { ok: true, state: next, events };
   }
 
   if (action.type === 'undoMove') {
@@ -277,6 +172,7 @@ export function applyAction(state, action) {
     ab.execute(next, unit, action, events);
     unit.acted = true;
     delete unit.movedFrom;
+    checkObjectives(next, events);
     return { ok: true, state: next, events };
   }
 

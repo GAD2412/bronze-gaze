@@ -322,7 +322,7 @@ describe('T4 Forecast == resolution and Rules purity', () => {
   it('game/src/rules/ contains no Math.random, Date, or DOM references', () => {
     const rulesDir = join(process.cwd(), 'game', 'src', 'rules');
     const files = readdirSync(rulesDir).filter((f) => f.endsWith('.js'));
-    assert.equal(files.length, 8);
+    assert.ok(files.length >= 12);
     for (const file of files) {
       const src = readFileSync(join(rulesDir, file), 'utf8');
       assert.equal(/Math\.random|\bDate\b|\bwindow\b|\bdocument\b/.test(src), false, `purity violation in ${file}`);

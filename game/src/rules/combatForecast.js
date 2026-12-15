@@ -3,7 +3,8 @@
  * Guarantees preview == resolution by construction.
  */
 
-import { applyAction, cloneState, resolveQueuedIntents } from './battleState.js';
+import { applyAction, cloneState } from './battleState.js';
+import { resolveQueuedIntents } from './enemyIntent.js';
 
 /**
  * Previews all currently queued intents on a clone of state without committing.
