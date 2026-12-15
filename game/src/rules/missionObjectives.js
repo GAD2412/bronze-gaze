@@ -27,7 +27,12 @@ export function evaluateObjectives(state) {
       const choirAlive = state.units.some(
         (u) => u.side === 'choir' && u.hp > 0 && u.alive !== false,
       );
-      if (!choirAlive) return { status: 'won', reason: 'All Brasswork Choir destroyed' };
+      const hasPendingSpawns =
+        (Array.isArray(state.spawns) && state.spawns.length > 0) ||
+        (Array.isArray(state.spawnWaves) && state.spawnWaves.some((w) => w.turn >= state.turn));
+      if (!choirAlive && !hasPendingSpawns) {
+        return { status: 'won', reason: 'All Brasswork Choir destroyed' };
+      }
       if (state.maxTurn && state.turn > state.maxTurn) {
         return { status: 'lost', reason: 'Turn limit reached' };
       }

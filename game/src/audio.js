@@ -5,15 +5,25 @@
 
 export function createAudio() {
   let ctx = null;
+  let unlocked = false;
   let muted = false;
 
-  function ensureCtx() {
-    if (muted) return null;
-    if (!ctx && typeof window !== 'undefined') {
+  function unlock() {
+    unlocked = true;
+    if (muted || typeof window === 'undefined') return null;
+    if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) ctx = new AC();
     }
     if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function ensureCtx() {
+    if (!unlocked || muted || !ctx) return null;
+    if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
     return ctx;
@@ -40,7 +50,7 @@ export function createAudio() {
   }
 
   return {
-    unlock: () => ensureCtx(),
+    unlock,
     isMuted: () => muted,
     setMuted: (m) => { muted = Boolean(m); },
     toggleMute: () => {

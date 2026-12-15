@@ -9,7 +9,7 @@ export const MISSIONS = Object.freeze({
     name: 'The Lens Yard',
     palette: 'sandstoneNoon',
     objective: 'eliminate',
-    objectiveText: 'Destroy all 5 Brasswork Choir automata',
+    objectiveText: 'Destroy all Brasswork Choir waves',
     maxTurn: 20,
     ascii: [
       '..#.....',
@@ -31,6 +31,16 @@ export const MISSIONS = Object.freeze({
       { id: 'e3', kind: 'lensSentinel', x: 3, y: 1, facing: 'S' },
       { id: 'e4', kind: 'lensSentinel', x: 6, y: 0, facing: 'S' },
       { id: 'e5', kind: 'bellGolem', x: 4, y: 2, facing: 'S' },
+    ],
+    spawnWaves: [
+      {
+        turn: 3,
+        spawns: [
+          { x: 0, y: 0, kind: 'cogHound' },
+          { x: 7, y: 0, kind: 'lensSentinel' },
+          { x: 7, y: 4, kind: 'bellGolem' },
+        ],
+      },
     ],
   }),
 

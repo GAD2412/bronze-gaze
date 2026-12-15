@@ -24,7 +24,7 @@ import { createParticlePool } from './render/particles.js';
 import { createCombatAnimator } from './render/combatAnimator.js';
 import { createAudio } from './audio.js';
 import { createBattleHud } from './ui/battleHud.js';
-import { renderCampaignScreen, renderTitleScreen } from './ui/screens.js';
+import { renderCampaignScreen, renderTitleScreen, renderVictoryScreen } from './ui/screens.js';
 import { attachInput } from './input.js';
 import { buildShotScene } from './shots.js';
 
@@ -177,6 +177,18 @@ function showTitle() {
   });
 }
 
+function showVictory(stats) {
+  currentScreen = 'victory';
+  hud = null;
+  renderVictoryScreen(hudRoot, save, stats, {
+    onPlayAgain: () => {
+      save = resetSave();
+      showCampaign(null);
+    },
+    onOpenCampaign: () => showCampaign(null),
+  });
+}
+
 function showCampaign(upgradeMissionId = null) {
   currentScreen = 'campaign';
   pendingUpgradeMissionId = upgradeMissionId;
@@ -253,10 +265,19 @@ function mountBattleHud() {
     onRetry() {
       startMission(currentMissionId);
     },
+    onPlayAgain() {
+      save = resetSave();
+      showCampaign(null);
+    },
     onPostBattle(isWin) {
       if (isWin) {
         const mission = getMission(currentMissionId);
         save = recordVictory(save, currentMissionId, mission.number);
+        if (currentMissionId === 'm5') {
+          const lostCount = state.units.filter((u) => u.side === 'squad' && (u.hp <= 0 || u.alive === false)).length;
+          showVictory({ turns: state.turn, unitsLost: lostCount });
+          return;
+        }
         const pair = UPGRADE_PAIRS[currentMissionId];
         const hasChosenFromPair = pair?.options.some((o) => save.upgrades.includes(o.id));
         showCampaign(pair && !hasChosenFromPair ? currentMissionId : null);
@@ -416,17 +437,27 @@ function renderFrame(dtMs, nowMs) {
   updateCamera(cam, dtMs);
   particles.update(dtMs);
 
-  const palette = currentScreen === 'title' ? 'goldenDusk' : (state.palette || 'sandstoneNoon');
+  const palette = currentScreen === 'title' || currentScreen === 'victory'
+    ? 'goldenDusk'
+    : (state.palette || 'sandstoneNoon');
   drawBackdrop(ctx, w, h, palette, nowMs);
 
-  if (currentScreen === 'title') {
+  if (currentScreen === 'title' || currentScreen === 'victory') {
     renderColossusHead(
       ctx,
       w * 0.5,
       h * 0.44,
       Math.min(480, w * 0.42),
       Math.min(340, h * 0.44),
-      { phase: 1, isCharging: true, isDying: false, timeMs: nowMs, hp: 16, maxHp: 16, showBar: false },
+      {
+        phase: currentScreen === 'victory' ? 3 : 1,
+        isCharging: currentScreen === 'title',
+        isDying: currentScreen === 'victory',
+        timeMs: nowMs,
+        hp: currentScreen === 'victory' ? 0 : 16,
+        maxHp: 16,
+        showBar: false,
+      },
     );
   }
 
@@ -460,6 +491,10 @@ if (shotId) {
     save = scene.save || save;
     resize();
     showTitle();
+  } else if (scene.screen === 'victory') {
+    save = scene.save || save;
+    resize();
+    showVictory(scene.stats || { turns: 8, unitsLost: 1 });
   } else if (scene.screen === 'campaign') {
     save = scene.save;
     resize();

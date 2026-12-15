@@ -10,6 +10,22 @@ import { getMission } from './campaign/missionMaps.js';
  * Runs a real action trace and returns scene configuration + events to advance to tMs.
  */
 export function buildShotScene(shotId) {
+  if (shotId === 'victory') {
+    return {
+      screen: 'victory',
+      save: {
+        version: 1,
+        unlocked: 5,
+        completed: ['m1', 'm2', 'm3', 'm4', 'm5'],
+        upgrades: ['heavyBash', 'thirdPane', 'longHook', 'kindredLight'],
+        seenIntro: true,
+      },
+      stats: { turns: 8, unitsLost: 1 },
+      state: createBattle(getMission('m5')),
+      events: [],
+    };
+  }
+
   if (shotId === 'title') {
     return {
       screen: 'title',

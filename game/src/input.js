@@ -62,15 +62,21 @@ export function attachInput(canvas, getBoard, getCam, handlers) {
     }
   }
 
+  function onPointerDown() {
+    handlers.onUserGesture?.();
+  }
+
   canvas.addEventListener('mousemove', onMouseMove);
   canvas.addEventListener('click', onClick);
   canvas.addEventListener('contextmenu', onContextMenu);
+  window.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('keydown', onKeyDown);
 
   return () => {
     canvas.removeEventListener('mousemove', onMouseMove);
     canvas.removeEventListener('click', onClick);
     canvas.removeEventListener('contextmenu', onContextMenu);
+    window.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('keydown', onKeyDown);
   };
 }

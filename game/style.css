@@ -891,3 +891,63 @@ button:disabled {
   line-height: 1.4;
 }
 
+.victory-screen {
+  align-items: flex-end;
+  padding-bottom: 32px;
+  background: linear-gradient(180deg, rgba(16, 10, 6, 0.08) 0%, rgba(16, 10, 6, 0.42) 52%, rgba(16, 10, 6, 0.78) 100%);
+}
+
+.victory-card {
+  width: 660px;
+  max-width: 92vw;
+  background: rgba(34, 21, 14, 0.94);
+  border: 2px solid #f2c063;
+  border-radius: 8px;
+  padding: 24px 30px;
+  text-align: center;
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.68);
+}
+
+.victory-title {
+  margin: 0 0 10px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 40px;
+  letter-spacing: 0.08em;
+  color: #ffe38a;
+  text-shadow: 0 3px 16px rgba(255, 200, 77, 0.35);
+}
+
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 14px 0 12px;
+}
+
+.stat-tile {
+  background: rgba(20, 12, 8, 0.78);
+  border: 1px solid #9c7448;
+  border-radius: 5px;
+  padding: 8px 10px;
+}
+
+.stat-val {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffc94d;
+}
+
+.stat-lbl {
+  font-size: 12px;
+  color: #d8c7ab;
+}
+
+.victory-upgrades {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+

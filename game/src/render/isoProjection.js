@@ -30,12 +30,12 @@ export function fitBoardCamera(cam, board, viewW, viewH) {
   const halfW = ISO.tileW / 2;
   const halfH = ISO.tileH / 2;
   const boardSpanX = (board.w + board.h) * halfW;
-  const extraTop = isBoss ? 220 : 68;
+  const extraTop = isBoss ? 176 : 68;
   const boardSpanY = (board.w + board.h) * halfH + ISO.terraceH + ISO.baseSlabH + extraTop;
 
   const scale = Math.min(
     1.35,
-    Math.max(0.58, Math.min((availW * 0.91) / boardSpanX, (availH * 0.92) / boardSpanY)),
+    Math.max(0.58, Math.min((availW * 0.94) / boardSpanX, (availH * 0.94) / boardSpanY)),
   );
   cam.scale = scale;
 
@@ -44,8 +44,8 @@ export function fitBoardCamera(cam, board, viewW, viewH) {
   const isoCenterX = (minIsoX + maxIsoX) / 2;
   const isoCenterY = ((board.w + board.h) * halfH) / 2;
 
-  const leftAreaCenterX = (viewW - hudRight) / 2;
-  const areaCenterY = 56 + availH / 2 + (isBoss ? 78 : 24);
+  const leftAreaCenterX = (viewW - hudRight) / 2 - (isBoss ? 22 : 0);
+  const areaCenterY = 56 + availH / 2 + (isBoss ? 70 : 24);
 
   cam.originX = leftAreaCenterX - isoCenterX * scale;
   cam.originY = areaCenterY - isoCenterY * scale;

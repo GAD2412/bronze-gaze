@@ -8,7 +8,7 @@ import { SQUAD_DEFS } from '../rules/unitRoster.js';
 import { drawUnitPortrait } from '../render/characterArt.js';
 
 const NODE_META = {
-  m1: { number: 1, name: 'The Lens Yard', biome: 'Noon Sandstone', objective: 'Destroy all 5 Choir' },
+  m1: { number: 1, name: 'The Lens Yard', biome: 'Noon Sandstone', objective: 'Destroy all Choir waves' },
   m2: { number: 2, name: 'Hanging Bridges', biome: 'Morning Cliff', objective: 'Defend relays 5 turns' },
   m3: { number: 3, name: 'Coil Gallery', biome: 'Verdigris Hall', objective: 'Destroy 2 Choir Pylons' },
   m4: { number: 4, name: 'Broken Causeway', biome: 'Sunset Plates', objective: 'Defeat Bell Captain (6 turns)' },
@@ -208,4 +208,46 @@ function renderUpgradeModal(modalEl, missionId, onSelect) {
 
   modalEl.innerHTML = '';
   modalEl.appendChild(box);
+}
+
+export function renderVictoryScreen(container, save, stats, handlers) {
+  const upgrades = (save?.upgrades || [])
+    .map((id) => getUpgradeInfo(id))
+    .filter(Boolean);
+  const turns = stats?.turns ?? '-';
+  const unitsLost = stats?.unitsLost ?? 0;
+
+  container.innerHTML = `
+    <div class="screen-overlay victory-screen">
+      <div class="victory-card">
+        <div class="title-eyebrow">AUREX SHATTERED · EXPEDITION COMPLETE</div>
+        <h1 class="victory-title">THE GAZE IS BROKEN</h1>
+        <p class="title-sub">The Colossus's beam bends back through glass and brass into its own eye. Dawn clears the Sunken Desert.</p>
+        <div class="victory-stats">
+          <div class="stat-tile">
+            <div class="stat-val">${turns}</div>
+            <div class="stat-lbl">Turns (Final Battle)</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-val">${unitsLost}</div>
+            <div class="stat-lbl">Units Lost</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-val">${upgrades.length}</div>
+            <div class="stat-lbl">Upgrades Forged</div>
+          </div>
+        </div>
+        <div class="victory-upgrades">
+          ${upgrades.length ? upgrades.map((u) => `<span class="upg-badge">${u.hero}: ${u.name}</span>`).join(' ') : '<span class="upg-none">Completed without Forge upgrades</span>'}
+        </div>
+        <div class="title-actions">
+          <button class="btn-gold btn-lg" id="btn-play-again">Play again</button>
+          <button class="btn-subtle btn-lg" id="btn-vic-campaign">Campaign Map</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  container.querySelector('#btn-play-again').addEventListener('click', () => handlers.onPlayAgain());
+  container.querySelector('#btn-vic-campaign').addEventListener('click', () => handlers.onOpenCampaign());
 }

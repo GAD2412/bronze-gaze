@@ -48,212 +48,268 @@ export function renderColossusHead(ctx, cx, eyeBaseY, headW, headH, opts) {
 
   ctx.save();
 
-  // Warm golden dusk rim light halo behind the Colossus crown & shoulders
-  const rimGrad = ctx.createRadialGradient(cx, topY + headH * 0.35, headW * 0.18, cx, topY + headH * 0.4, headW * 0.75);
-  rimGrad.addColorStop(0, 'rgba(255, 206, 98, 0.48)');
-  rimGrad.addColorStop(0.6, 'rgba(240, 138, 75, 0.18)');
+  // Warm golden dusk rim light halo behind the oval Colossus head
+  const rimGrad = ctx.createRadialGradient(cx, topY + headH * 0.42, headW * 0.14, cx, topY + headH * 0.44, headW * 0.72);
+  rimGrad.addColorStop(0, 'rgba(255, 206, 98, 0.52)');
+  rimGrad.addColorStop(0.58, 'rgba(240, 138, 75, 0.2)');
   rimGrad.addColorStop(1, 'rgba(240, 138, 75, 0)');
   ctx.fillStyle = rimGrad;
   ctx.beginPath();
-  ctx.ellipse(cx, topY + headH * 0.42, headW * 0.72, headH * 0.62, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, topY + headH * 0.45, headW * 0.64, headH * 0.62, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Base sculpted bronze head silhouette
-  const faceGrad = ctx.createLinearGradient(cx - hw, topY, cx + hw, eyeBaseY + 20 * s);
+  // Sculpted OVAL bronze face silhouette (domed crown, rounded temples, high cheekbones, tapered jaw & chin)
+  const jawY = eyeBaseY + 12 * s;
+  const crownY = topY + 6 * s;
+  const faceW = hw * 0.88;
+  const faceGrad = ctx.createLinearGradient(cx - faceW, crownY, cx + faceW, jawY);
   faceGrad.addColorStop(0, '#E3AE58');
-  faceGrad.addColorStop(0.45, '#B07430');
-  faceGrad.addColorStop(1, '#5B3412');
+  faceGrad.addColorStop(0.42, '#BA7C35');
+  faceGrad.addColorStop(0.82, '#7D4B1E');
+  faceGrad.addColorStop(1, '#4E2B0D');
 
   ctx.fillStyle = faceGrad;
   ctx.strokeStyle = '#FFE08E';
-  ctx.lineWidth = 3 * s;
+  ctx.lineWidth = 3.2 * s;
 
   ctx.beginPath();
-  ctx.moveTo(cx - hw * 0.96, eyeBaseY + 14 * s);
-  ctx.lineTo(cx - hw * 0.88, topY + headH * 0.36);
-  ctx.lineTo(cx - hw * 0.68, topY + headH * 0.14);
-  // Cracked stepped crown crest
-  ctx.lineTo(cx - hw * 0.36, topY + headH * 0.16);
-  ctx.lineTo(cx - hw * 0.24, topY);
-  ctx.lineTo(cx - hw * 0.04, topY + headH * 0.07);
-  ctx.lineTo(cx + hw * 0.08, topY - 4 * s);
-  ctx.lineTo(cx + hw * 0.34, topY + headH * 0.09);
-  ctx.lineTo(cx + hw * 0.68, topY + headH * 0.14);
-  ctx.lineTo(cx + hw * 0.88, topY + headH * 0.36);
-  ctx.lineTo(cx + hw * 0.96, eyeBaseY + 14 * s);
+  ctx.moveTo(cx, crownY);
+  // Right dome -> temple -> cheekbone -> jaw -> chin
+  ctx.bezierCurveTo(
+    cx + faceW * 0.62, crownY,
+    cx + faceW * 1.04, topY + headH * 0.24,
+    cx + faceW * 0.98, topY + headH * 0.50,
+  );
+  ctx.bezierCurveTo(
+    cx + faceW * 0.92, topY + headH * 0.76,
+    cx + faceW * 0.56, jawY - 4 * s,
+    cx + faceW * 0.28, jawY,
+  );
+  ctx.lineTo(cx - faceW * 0.28, jawY);
+  // Chin -> left jaw -> left cheekbone -> left temple -> crown
+  ctx.bezierCurveTo(
+    cx - faceW * 0.56, jawY - 4 * s,
+    cx - faceW * 0.92, topY + headH * 0.76,
+    cx - faceW * 0.98, topY + headH * 0.50,
+  );
+  ctx.bezierCurveTo(
+    cx - faceW * 1.04, topY + headH * 0.24,
+    cx - faceW * 0.62, crownY,
+    cx, crownY,
+  );
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Inner dark bronze outline inside rim light
-  ctx.strokeStyle = '#331A08';
-  ctx.lineWidth = 3 * s;
+  // Inner dark bronze rim definition
+  ctx.strokeStyle = '#2E1606';
+  ctx.lineWidth = 2.6 * s;
   ctx.stroke();
 
-  // Cheek plates (left sunlit, right shadowed) with bolted rivets
-  ctx.fillStyle = '#C78A3C';
-  ctx.beginPath();
-  ctx.moveTo(cx - hw * 0.90, eyeBaseY + 10 * s);
-  ctx.lineTo(cx - hw * 0.82, eyeBaseY - headH * 0.34);
-  ctx.lineTo(cx - hw * 0.38, eyeBaseY - headH * 0.24);
-  ctx.lineTo(cx - hw * 0.32, eyeBaseY + 14 * s);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  // Sculpted Cheekbone planes (left sunlit highlight, right shadowed)
+  const browY = topY + headH * 0.34;
+  const sockCy = topY + headH * 0.47;
+  const sockH = headH * 0.17;
+  const sockW = faceW * 0.54;
+  const sockOffX = faceW * 0.42;
 
-  ctx.fillStyle = '#73451B';
+  ctx.fillStyle = '#DF9F4D';
   ctx.beginPath();
-  ctx.moveTo(cx + hw * 0.90, eyeBaseY + 10 * s);
-  ctx.lineTo(cx + hw * 0.82, eyeBaseY - headH * 0.34);
-  ctx.lineTo(cx + hw * 0.38, eyeBaseY - headH * 0.24);
-  ctx.lineTo(cx + hw * 0.32, eyeBaseY + 14 * s);
+  ctx.moveTo(cx - faceW * 0.92, sockCy + sockH * 0.35);
+  ctx.quadraticCurveTo(cx - faceW * 0.56, sockCy + sockH * 0.85, cx - faceW * 0.18, sockCy + sockH * 0.98);
+  ctx.lineTo(cx - faceW * 0.30, jawY - 12 * s);
+  ctx.quadraticCurveTo(cx - faceW * 0.78, jawY - 22 * s, cx - faceW * 0.92, sockCy + sockH * 0.35);
   ctx.closePath();
   ctx.fill();
+
+  ctx.fillStyle = '#6A3D17';
+  ctx.beginPath();
+  ctx.moveTo(cx + faceW * 0.92, sockCy + sockH * 0.35);
+  ctx.quadraticCurveTo(cx + faceW * 0.56, sockCy + sockH * 0.85, cx + faceW * 0.18, sockCy + sockH * 0.98);
+  ctx.lineTo(cx + faceW * 0.30, jawY - 12 * s);
+  ctx.quadraticCurveTo(cx + faceW * 0.78, jawY - 22 * s, cx + faceW * 0.92, sockCy + sockH * 0.35);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle cheekbone seam lines & temple rivets
+  ctx.strokeStyle = '#3B1E09';
+  ctx.lineWidth = 1.8 * s;
+  ctx.beginPath();
+  ctx.moveTo(cx - faceW * 0.88, sockCy + sockH * 0.55);
+  ctx.quadraticCurveTo(cx - faceW * 0.52, sockCy + sockH * 0.92, cx - faceW * 0.24, jawY - 26 * s);
+  ctx.moveTo(cx + faceW * 0.88, sockCy + sockH * 0.55);
+  ctx.quadraticCurveTo(cx + faceW * 0.52, sockCy + sockH * 0.92, cx + faceW * 0.24, jawY - 26 * s);
   ctx.stroke();
 
   drawRivets(ctx, [
-    [cx - hw * 0.81, eyeBaseY - 14 * s],
-    [cx - hw * 0.77, eyeBaseY - 56 * s],
-    [cx - hw * 0.44, eyeBaseY - 44 * s],
-    [cx + hw * 0.81, eyeBaseY - 14 * s],
-    [cx + hw * 0.77, eyeBaseY - 56 * s],
-    [cx + hw * 0.44, eyeBaseY - 44 * s],
-  ], 3.5 * s);
+    [cx - faceW * 0.82, sockCy],
+    [cx - faceW * 0.72, jawY - 46 * s],
+    [cx + faceW * 0.82, sockCy],
+    [cx + faceW * 0.72, jawY - 46 * s],
+  ], 3.2 * s);
 
-  // Heavy overhanging brow ridge
+  // Curved overhanging Brow Ridge with stern central furrow
   ctx.fillStyle = '#D59846';
+  ctx.strokeStyle = '#2E1606';
+  ctx.lineWidth = 2.4 * s;
   ctx.beginPath();
-  ctx.moveTo(cx - hw * 0.78, eyeBaseY - headH * 0.48);
-  ctx.lineTo(cx, eyeBaseY - headH * 0.56);
-  ctx.lineTo(cx + hw * 0.78, eyeBaseY - headH * 0.48);
-  ctx.lineTo(cx + hw * 0.64, eyeBaseY - headH * 0.34);
-  ctx.lineTo(cx, eyeBaseY - headH * 0.40);
-  ctx.lineTo(cx - hw * 0.64, eyeBaseY - headH * 0.34);
+  ctx.moveTo(cx - faceW * 0.84, browY + 4 * s);
+  ctx.quadraticCurveTo(cx - faceW * 0.42, browY - 16 * s, cx, browY + 8 * s);
+  ctx.quadraticCurveTo(cx + faceW * 0.42, browY - 16 * s, cx + faceW * 0.84, browY + 4 * s);
+  ctx.lineTo(cx + faceW * 0.76, browY + 20 * s);
+  ctx.quadraticCurveTo(cx + faceW * 0.38, browY + 2 * s, cx, browY + 24 * s);
+  ctx.quadraticCurveTo(cx - faceW * 0.38, browY + 2 * s, cx - faceW * 0.76, browY + 20 * s);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   // Cracked crown fractures
   ctx.strokeStyle = phase >= 2 || isDying ? '#FFE38A' : '#2E1707';
-  ctx.lineWidth = (phase >= 2 ? 2.6 : 2.2) * s;
+  ctx.lineWidth = (phase >= 2 ? 2.6 : 2.1) * s;
   ctx.beginPath();
-  ctx.moveTo(cx - hw * 0.14, topY + 6 * s);
-  ctx.lineTo(cx - hw * 0.06, topY + 46 * s);
-  ctx.lineTo(cx - hw * 0.16, topY + 76 * s);
-  ctx.moveTo(cx + hw * 0.28, topY + 26 * s);
-  ctx.lineTo(cx + hw * 0.18, topY + 64 * s);
+  ctx.moveTo(cx - faceW * 0.16, crownY + 8 * s);
+  ctx.lineTo(cx - faceW * 0.08, crownY + 40 * s);
+  ctx.lineTo(cx - faceW * 0.18, browY - 2 * s);
+  ctx.moveTo(cx + faceW * 0.36, crownY + 18 * s);
+  ctx.lineTo(cx + faceW * 0.24, crownY + 52 * s);
   ctx.stroke();
 
-  // Verdigris drips from brow & cheek seams
+  // Verdigris oxidation drips under brow & corners
   drawVerdigrisDrips(ctx, [
-    [cx - hw * 0.66, eyeBaseY - headH * 0.35, 58, 4.5],
-    [cx - hw * 0.46, eyeBaseY - headH * 0.24, 42, 3.5],
-    [cx + hw * 0.58, eyeBaseY - headH * 0.34, 64, 5],
-    [cx + hw * 0.22, topY + headH * 0.28, 36, 3.5],
+    [cx - faceW * 0.68, browY + 18 * s, 44, 4.0],
+    [cx + faceW * 0.64, browY + 18 * s, 48, 4.2],
+    [cx - faceW * 0.24, crownY + 34 * s, 28, 3.0],
   ], s);
 
-  // Recessed Eye socket band
-  const eyeW = hw * 1.18;
-  const eyeH = headH * 0.26;
-  const eyeTop = eyeBaseY - eyeH - 6 * s;
-  const eyeCy = eyeTop + eyeH / 2;
+  // Two distinct Eye Sockets:
+  // LEFT eye socket (viewer left) = living active Eye of Aurex
+  // RIGHT eye socket (viewer right) = dark/cracked blinded ancient socket
+  const leftCx = cx - sockOffX;
+  const rightCx = cx + sockOffX;
 
-  ctx.fillStyle = '#180B04';
-  ctx.strokeStyle = '#523012';
-  ctx.lineWidth = 3 * s;
-  ctx.beginPath();
-  ctx.roundRect(cx - eyeW / 2, eyeTop, eyeW, eyeH, 8 * s);
+  function traceEyeSocketPath(scx) {
+    const rw = sockW * 0.5;
+    const rh = sockH * 0.56;
+    ctx.beginPath();
+    ctx.moveTo(scx - rw, sockCy + 2 * s);
+    ctx.quadraticCurveTo(scx, sockCy - rh * 1.2, scx + rw, sockCy + 2 * s);
+    ctx.quadraticCurveTo(scx, sockCy + rh * 1.15, scx - rw, sockCy + 2 * s);
+    ctx.closePath();
+  }
+
+  // Right socket (dark / cracked blind bronze eye)
+  ctx.fillStyle = '#140903';
+  ctx.strokeStyle = '#3B1E09';
+  ctx.lineWidth = 2.8 * s;
+  traceEyeSocketPath(rightCx);
   ctx.fill();
   ctx.stroke();
 
-  // Huge glowing Iris (white core -> gold -> orange)
-  const pulse = isCharging ? 0.92 + 0.12 * Math.sin(timeMs * 0.012) : 0.88 + 0.08 * Math.sin(timeMs * 0.005);
-  const irisRx = eyeW * (isCharging ? 0.34 : phase >= 2 ? 0.30 : 0.22) * pulse;
-  const irisRy = eyeH * (isCharging ? 0.55 : phase >= 2 ? 0.48 : 0.38) * pulse;
+  ctx.strokeStyle = phase >= 2 ? '#FF9A3C' : '#6A3F1A';
+  ctx.lineWidth = 2.2 * s;
+  ctx.beginPath();
+  ctx.moveTo(rightCx - sockW * 0.28, sockCy - sockH * 0.36);
+  ctx.lineTo(rightCx + 4 * s, sockCy + 2 * s);
+  ctx.lineTo(rightCx - sockW * 0.14, sockCy + sockH * 0.42);
+  ctx.moveTo(rightCx + 4 * s, sockCy + 2 * s);
+  ctx.lineTo(rightCx + sockW * 0.32, sockCy - sockH * 0.12);
+  ctx.stroke();
+
+  // Left socket (active Eye of Aurex with clip to socket contour)
+  ctx.save();
+  traceEyeSocketPath(leftCx);
+  ctx.fillStyle = '#180B04';
+  ctx.fill();
+  ctx.clip();
+
+  const pulse = isCharging ? 0.93 + 0.11 * Math.sin(timeMs * 0.012) : 0.88 + 0.08 * Math.sin(timeMs * 0.005);
+  const irisRx = sockW * (isCharging ? 0.44 : phase >= 2 ? 0.40 : 0.30) * pulse;
+  const irisRy = sockH * (isCharging ? 0.66 : phase >= 2 ? 0.58 : 0.44) * pulse;
 
   if (!isDying) {
-    const irisGrad = ctx.createRadialGradient(cx, eyeCy, 4 * s, cx, eyeCy, irisRx);
+    const irisGrad = ctx.createRadialGradient(leftCx, sockCy, 3 * s, leftCx, sockCy, irisRx);
     irisGrad.addColorStop(0, '#FFFFFF');
-    irisGrad.addColorStop(0.35, '#FFC94D');
-    irisGrad.addColorStop(0.72, '#FF7A1A');
+    irisGrad.addColorStop(0.36, '#FFC94D');
+    irisGrad.addColorStop(0.74, '#FF7A1A');
     irisGrad.addColorStop(1, 'rgba(255, 110, 20, 0)');
     ctx.fillStyle = irisGrad;
     ctx.beginPath();
-    ctx.ellipse(cx, eyeCy, irisRx, irisRy, 0, 0, Math.PI * 2);
+    ctx.ellipse(leftCx, sockCy, irisRx, irisRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Converging rays in charging state
     if (isCharging) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 240, 170, 0.85)';
-      ctx.lineWidth = 2.4 * s;
+      ctx.strokeStyle = 'rgba(255, 244, 180, 0.9)';
+      ctx.lineWidth = 2.2 * s;
       for (let k = 0; k < 8; k++) {
         const ang = (k / 8) * Math.PI * 2 + timeMs * 0.0025;
-        const d = (54 - ((timeMs * 0.06) % 34)) * s;
+        const d = (34 - ((timeMs * 0.05) % 22)) * s;
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(ang) * (d + 24 * s), eyeCy + Math.sin(ang) * (d + 14 * s) * 0.52);
-        ctx.lineTo(cx + Math.cos(ang) * d, eyeCy + Math.sin(ang) * d * 0.52);
+        ctx.moveTo(leftCx + Math.cos(ang) * (d + 16 * s), sockCy + Math.sin(ang) * (d + 10 * s) * 0.62);
+        ctx.lineTo(leftCx + Math.cos(ang) * d, sockCy + Math.sin(ang) * d * 0.62);
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // Segmented shutter slats (shuttered / charging / cracked)
     if (phase === 1) {
-      const slit = isCharging ? eyeH * 0.50 : eyeH * 0.12;
-      const slatH = (eyeH - slit) / 2;
+      const slit = isCharging ? sockH * 0.58 : sockH * 0.16;
+      const slatH = (sockH - slit) * 0.65;
       ctx.fillStyle = '#7E4F22';
       ctx.strokeStyle = '#2B1607';
-      ctx.lineWidth = 2.2 * s;
-      for (const sx of [-0.46, -0.15, 0.16]) {
-        const segX = cx + sx * eyeW;
-        const segW = eyeW * 0.30;
-        ctx.fillRect(segX, eyeTop + 2 * s, segW, slatH);
-        ctx.strokeRect(segX, eyeTop + 2 * s, segW, slatH);
-        ctx.fillRect(segX, eyeTop + eyeH - slatH - 2 * s, segW, slatH);
-        ctx.strokeRect(segX, eyeTop + eyeH - slatH - 2 * s, segW, slatH);
-      }
+      ctx.lineWidth = 2 * s;
+      ctx.fillRect(leftCx - sockW * 0.52, sockCy - sockH * 0.65, sockW * 1.04, slatH);
+      ctx.strokeRect(leftCx - sockW * 0.52, sockCy - sockH * 0.65, sockW * 1.04, slatH);
+      ctx.fillRect(leftCx - sockW * 0.52, sockCy + slit / 2, sockW * 1.04, slatH);
+      ctx.strokeRect(leftCx - sockW * 0.52, sockCy + slit / 2, sockW * 1.04, slatH);
     } else {
-      // Phase 2-3: jagged crack lines + blinding molten iris
+      // Phase 2-3: cracked glowing eye
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.ellipse(cx, eyeCy, 22 * s, 14 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(leftCx, sockCy, 14 * s, 9 * s, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = '#FFE38A';
-      ctx.lineWidth = 2.6 * s;
+      ctx.lineWidth = 2.4 * s;
       ctx.beginPath();
-      ctx.moveTo(cx - eyeW * 0.45, eyeTop);
-      ctx.lineTo(cx - eyeW * 0.25, eyeCy - 4 * s);
-      ctx.lineTo(cx - eyeW * 0.36, eyeTop + eyeH);
-      ctx.moveTo(cx + eyeW * 0.42, eyeTop);
-      ctx.lineTo(cx + eyeW * 0.22, eyeCy + 5 * s);
-      ctx.lineTo(cx + eyeW * 0.35, eyeTop + eyeH);
+      ctx.moveTo(leftCx - sockW * 0.42, sockCy - sockH * 0.45);
+      ctx.lineTo(leftCx - sockW * 0.12, sockCy - 2 * s);
+      ctx.lineTo(leftCx - sockW * 0.34, sockCy + sockH * 0.46);
+      ctx.moveTo(leftCx + sockW * 0.42, sockCy - sockH * 0.42);
+      ctx.lineTo(leftCx + sockW * 0.16, sockCy + 3 * s);
+      ctx.lineTo(leftCx + sockW * 0.32, sockCy + sockH * 0.45);
       ctx.stroke();
     }
   } else {
-    // Dying fractures bursting with light
     ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 4 * s;
+    ctx.lineWidth = 3.5 * s;
     ctx.beginPath();
-    ctx.moveTo(cx - eyeW * 0.5, eyeTop - 20 * s);
-    ctx.lineTo(cx, eyeCy);
-    ctx.lineTo(cx + eyeW * 0.5, eyeTop + eyeH + 15 * s);
-    ctx.moveTo(cx + eyeW * 0.2, eyeTop - 40 * s);
-    ctx.lineTo(cx - eyeW * 0.3, eyeTop + eyeH + 20 * s);
+    ctx.moveTo(leftCx - sockW * 0.45, sockCy - sockH * 0.45);
+    ctx.lineTo(leftCx + sockW * 0.45, sockCy + sockH * 0.45);
+    ctx.moveTo(leftCx + sockW * 0.4, sockCy - sockH * 0.45);
+    ctx.lineTo(leftCx - sockW * 0.4, sockCy + sockH * 0.45);
     ctx.stroke();
   }
+  ctx.restore();
 
-  // Sculpted Bronze Nose Bridge rising in front of the center of the brow/socket
+  // Outer rim on active left eye socket
+  ctx.strokeStyle = isCharging || phase >= 2 ? '#FFE08A' : '#4C2B10';
+  ctx.lineWidth = 2.8 * s;
+  traceEyeSocketPath(leftCx);
+  ctx.stroke();
+
+  // Sculpted Nose Ridge running from brow furrow down above mouth
+  const noseTopY = browY + 14 * s;
+  const noseTipY = sockCy + sockH * 1.15;
   ctx.fillStyle = '#DFAA58';
   ctx.strokeStyle = '#361D09';
-  ctx.lineWidth = 2.4 * s;
+  ctx.lineWidth = 2.2 * s;
   ctx.beginPath();
-  ctx.moveTo(cx - 18 * s, eyeBaseY - headH * 0.42);
-  ctx.lineTo(cx + 18 * s, eyeBaseY - headH * 0.42);
-  ctx.lineTo(cx + 24 * s, eyeBaseY + 12 * s);
-  ctx.lineTo(cx, eyeBaseY + 20 * s);
-  ctx.lineTo(cx - 24 * s, eyeBaseY + 12 * s);
+  ctx.moveTo(cx - 11 * s, noseTopY);
+  ctx.lineTo(cx + 11 * s, noseTopY);
+  ctx.lineTo(cx + 18 * s, noseTipY - 5 * s);
+  ctx.lineTo(cx, noseTipY + 4 * s);
+  ctx.lineTo(cx - 18 * s, noseTipY - 5 * s);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -261,18 +317,56 @@ export function renderColossusHead(ctx, cx, eyeBaseY, headW, headH, opts) {
   // Nose shadow half
   ctx.fillStyle = '#8C5824';
   ctx.beginPath();
-  ctx.moveTo(cx, eyeBaseY - headH * 0.42);
-  ctx.lineTo(cx + 18 * s, eyeBaseY - headH * 0.42);
-  ctx.lineTo(cx + 24 * s, eyeBaseY + 12 * s);
-  ctx.lineTo(cx, eyeBaseY + 20 * s);
+  ctx.moveTo(cx, noseTopY);
+  ctx.lineTo(cx + 11 * s, noseTopY);
+  ctx.lineTo(cx + 18 * s, noseTipY - 5 * s);
+  ctx.lineTo(cx, noseTipY + 4 * s);
   ctx.closePath();
   ctx.fill();
+
+  // Mouth Slit + Articulated Bronze Jaw Plate
+  const mouthY = noseTipY + 16 * s;
+  const mouthW = faceW * 0.56;
+  ctx.fillStyle = '#180B04';
+  ctx.strokeStyle = '#3D210B';
+  ctx.lineWidth = 2 * s;
+  ctx.beginPath();
+  ctx.moveTo(cx - mouthW * 0.5, mouthY);
+  ctx.lineTo(cx + mouthW * 0.5, mouthY);
+  ctx.lineTo(cx + mouthW * 0.42, mouthY + 8 * s);
+  ctx.lineTo(cx - mouthW * 0.42, mouthY + 8 * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Vertical grille teeth/bars inside mouth slit
+  ctx.strokeStyle = '#6A411B';
+  ctx.lineWidth = 1.6 * s;
+  for (let gx = -0.3; gx <= 0.31; gx += 0.15) {
+    ctx.beginPath();
+    ctx.moveTo(cx + mouthW * gx, mouthY + 1 * s);
+    ctx.lineTo(cx + mouthW * gx, mouthY + 7 * s);
+    ctx.stroke();
+  }
+
+  // Chin / Jaw plate beneath mouth
+  ctx.fillStyle = '#9E682B';
+  ctx.strokeStyle = '#2E1606';
+  ctx.lineWidth = 2 * s;
+  ctx.beginPath();
+  ctx.moveTo(cx - mouthW * 0.46, mouthY + 11 * s);
+  ctx.lineTo(cx + mouthW * 0.46, mouthY + 11 * s);
+  ctx.lineTo(cx + faceW * 0.25, jawY - 2 * s);
+  ctx.lineTo(cx - faceW * 0.25, jawY - 2 * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 
   if (showBar) {
     const barW = 160 * s;
     const barH = 10 * s;
     const bx = cx - barW / 2;
-    const by = topY - 22 * s;
+    const by = Math.max(82, topY - 14 * s);
     ctx.fillStyle = 'rgba(20, 10, 5, 0.92)';
     ctx.fillRect(bx - 2, by - 2, barW + 4, barH + 4);
     const pipW = barW / maxHp;
@@ -300,10 +394,10 @@ export function drawColossusFace(ctx, state, cam, timeMs) {
   const pLeft = tileToScreen(0, state.board.h, 0, cam);
   const pRight = tileToScreen(state.board.w, 0, 0, cam);
   const fullBoardW = Math.max(520, pRight.x - pLeft.x);
-  const headW = Math.min(540, fullBoardW * 0.60);
-  const headH = Math.min(350, Math.max(250, headW * 0.68));
+  const headW = Math.min(460, fullBoardW * 0.54);
+  const headH = Math.min(285, Math.max(225, headW * 0.62));
 
-  renderColossusHead(ctx, pMid.x, pMid.y + 10 * cam.scale, headW, headH, {
+  renderColossusHead(ctx, pMid.x - 10 * cam.scale, pMid.y + 4 * cam.scale, headW, headH, {
     phase: state.boss?.phase ?? 1,
     isCharging: (state.intents || []).some((i) => i.kind === 'gaze'),
     isDying: eye.hp <= 0 || state.phase === 'won',

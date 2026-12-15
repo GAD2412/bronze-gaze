@@ -290,7 +290,24 @@ export function createBattleHud(root, handlers) {
     if (state.phase === 'won' || state.phase === 'lost') {
       modalEl.classList.remove('hidden');
       const isWin = state.phase === 'won';
-      modalBoxEl.innerHTML = `
+      const isFinalWin = isWin && state.missionId === 'm5';
+      const lostCount = state.units.filter((u) => u.side === 'squad' && (u.hp <= 0 || u.alive === false)).length;
+      const chosenUpgrades = (state.upgrades || []).length;
+      modalBoxEl.innerHTML = isFinalWin
+        ? `
+        <h2 class="modal-title is-win">THE GAZE IS BROKEN</h2>
+        <p class="modal-text">${state.objectiveReason || 'The Eye of Aurex is destroyed.'}</p>
+        <div class="victory-stats">
+          <div class="stat-tile"><div class="stat-val">${state.turn}</div><div class="stat-lbl">Turns</div></div>
+          <div class="stat-tile"><div class="stat-val">${lostCount}</div><div class="stat-lbl">Units Lost</div></div>
+          <div class="stat-tile"><div class="stat-val">${chosenUpgrades}</div><div class="stat-lbl">Upgrades</div></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-gold" id="btn-win-campaign">Campaign Victory</button>
+          <button class="btn-subtle" id="btn-play-again-hud">Play again</button>
+        </div>
+      `
+        : `
         <h2 class="modal-title ${isWin ? 'is-win' : 'is-loss'}">
           ${isWin ? 'VICTORY' : 'DEFEAT'}
         </h2>
@@ -300,7 +317,8 @@ export function createBattleHud(root, handlers) {
           <button class="btn-gold" id="btn-win-campaign">${isWin ? 'Continue Expedition' : 'Campaign Map'}</button>
         </div>
       `;
-      modalBoxEl.querySelector('#btn-retry').addEventListener('click', () => handlers.onRetry());
+      modalBoxEl.querySelector('#btn-retry')?.addEventListener('click', () => handlers.onRetry());
+      modalBoxEl.querySelector('#btn-play-again-hud')?.addEventListener('click', () => handlers.onPlayAgain?.());
       modalBoxEl.querySelector('#btn-win-campaign').addEventListener('click', () => handlers.onPostBattle(isWin));
     } else if (ui.showHelp) {
       modalEl.classList.remove('hidden');
